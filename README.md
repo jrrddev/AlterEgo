@@ -5,7 +5,7 @@ AlterEgo is a dynamic, multi-persona AI chat application built with Next.js. It 
 **Access the App:** [https://alterego.jrrd.dev](https://alterego.jrrd.dev)  
 *(Note: This project is currently in active development)*
 
-##Key Features
+## Key Features
 
 * **Dynamic AI Personas**: Instantly switch between AI personalities. The entire UI theme and Voice output automatically adapts to the selected persona.
 * **Native Text-to-Speech**: AlterEgo speaks to you! Voice modulation (pitch and rate) changes based on the persona's vibe.
