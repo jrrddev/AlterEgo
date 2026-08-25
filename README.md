@@ -3,7 +3,7 @@
 AlterEgo is a dynamic, multi-persona AI chat application built with Next.js. It allows users to chat with distinct AI personalities (like a Zen Master, Hype Coach, or Technical Architect), complete with dynamic UI theming, Text-to-Speech voices, and a robust multi-server backend.
 
 **Access the App:** [https://alterego.jrrd.dev](https://alterego.jrrd.dev)  
-*(Note: This project is currently in active development)*
+*(Note: This project is currently in development)*
 
 ## Key Features
 
