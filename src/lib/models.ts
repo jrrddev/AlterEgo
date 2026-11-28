@@ -13,7 +13,7 @@ export const models: Record<string, AIModel> = {
   server_2: {
     id: 'server_2',
     name: 'Server 2',
-    modelString: 'gemini-3-flash-preview'
+    modelString: 'gemini-3.5-flash-lite'
   }
 };
 
