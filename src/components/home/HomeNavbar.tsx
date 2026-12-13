@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Menu, X, ArrowRight, Shield, History } from 'lucide-react';
+import { Menu, X, ArrowRight, Shield } from 'lucide-react';
 import { GithubIcon } from '@/components/GithubIcon';
 
 interface HomeNavbarProps {
@@ -35,14 +35,9 @@ export function HomeNavbar({ isAuthenticated, userRole }: HomeNavbarProps) {
               priority
             />
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-lg font-bold tracking-tight text-white">
-              AlterEgo
-            </span>
-            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-white/5 border border-white/10 text-zinc-400">
-              v1.2
-            </span>
-          </div>
+          <span className="text-lg font-bold tracking-tight text-white">
+            AlterEgo
+          </span>
         </Link>
 
         {/* Desktop Nav */}
@@ -58,9 +53,9 @@ export function HomeNavbar({ isAuthenticated, userRole }: HomeNavbarProps) {
           ))}
           <Link
             href="/changelog"
-            className="px-3.5 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-colors inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
           >
-            <History size={14} /> Changelog
+            Changelog
           </Link>
         </nav>
 
@@ -140,9 +135,9 @@ export function HomeNavbar({ isAuthenticated, userRole }: HomeNavbarProps) {
           <Link
             href="/changelog"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition-colors"
+            className="block px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition-colors"
           >
-            <History size={15} /> Changelog
+            Changelog
           </Link>
           <a
             href="https://github.com/jrrddev/AlterEgo"

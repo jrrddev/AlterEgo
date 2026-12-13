@@ -1,26 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   personas,
   personaList,
   PersonaId,
 } from '@/lib/personas';
-import { modelList } from '@/lib/models';
-import { speechService } from '@/lib/speech';
-import {
-  personaPreviewMeta,
-  promptScenarios,
-} from './personaShowcaseData';
+import { promptScenarios } from './personaShowcaseData';
 import {
   ArrowUpRight,
-  Cpu,
   Send,
   Sparkles,
   User,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 
 interface HeroChatPreviewProps {
@@ -35,46 +27,10 @@ export function HeroChatPreview({
   isAuthenticated,
 }: HeroChatPreviewProps) {
   const [scenarioIndex, setScenarioIndex] = useState(0);
-  const [selectedServerId, setSelectedServerId] = useState(modelList[0].id);
-  const [isSpeaking, setIsSpeaking] = useState(false);
 
   const activePersona = personas[activePersonaId];
-  const meta = personaPreviewMeta[activePersonaId];
   const scenario = promptScenarios[scenarioIndex];
   const replyText = scenario.replies[activePersonaId];
-  const activeModel =
-    modelList.find((m) => m.id === selectedServerId) ?? modelList[0];
-
-  useEffect(() => {
-    return () => {
-      speechService.stop();
-    };
-  }, []);
-
-  const handleToggleSpeech = () => {
-    if (isSpeaking) {
-      speechService.stop();
-      setIsSpeaking(false);
-      return;
-    }
-
-    if (speechService.getMutedState()) {
-      speechService.toggleMute();
-    }
-    setIsSpeaking(true);
-    speechService.speak(replyText, {
-      pitch: meta.pitch,
-      rate: meta.rate,
-    });
-  };
-
-  const handlePersonaClick = (id: PersonaId) => {
-    if (isSpeaking) {
-      speechService.stop();
-      setIsSpeaking(false);
-    }
-    onSelectPersona(id);
-  };
 
   return (
     <div className="relative rounded-2xl border border-white/10 bg-[#111115]/90 backdrop-blur-xl shadow-2xl overflow-hidden transition-all duration-500">
@@ -87,7 +43,7 @@ export function HeroChatPreview({
       />
 
       {/* Simulator Chrome Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-white/10 bg-white/[0.02]">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 bg-white/[0.02]">
         <div className="flex items-center gap-2.5">
           <div
             className="w-8 h-8 rounded-full flex items-center justify-center text-base border transition-all duration-500"
@@ -99,56 +55,9 @@ export function HeroChatPreview({
           >
             {activePersona.avatar}
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-white">
-                {activePersona.name}
-              </span>
-              <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono border transition-colors duration-500"
-                style={{
-                  color: activePersona.primaryColor,
-                  backgroundColor: `${activePersona.primaryColor}14`,
-                  borderColor: `${activePersona.primaryColor}35`,
-                }}
-              >
-                temp {activePersona.temperature.toFixed(1)}
-              </span>
-            </div>
-            <p className="text-[11px] text-zinc-400">
-              Voice: {meta.voiceProfile}
-            </p>
-          </div>
-        </div>
-
-        {/* Server Switcher & Voice Preview */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              setSelectedServerId(
-                selectedServerId === modelList[0].id
-                  ? modelList[1].id
-                  : modelList[0].id
-              )
-            }
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-zinc-300 transition-colors cursor-pointer"
-            title="Switch simulated AI server"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <Cpu size={12} className="text-zinc-400" />
-            <span>{activeModel.name}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleToggleSpeech}
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white transition-colors cursor-pointer"
-            title={isSpeaking ? 'Stop voice preview' : 'Listen to persona voice'}
-            aria-label={isSpeaking ? 'Stop voice preview' : 'Listen to persona voice'}
-          >
-            {isSpeaking ? <VolumeX size={15} /> : <Volume2 size={15} />}
-          </button>
+          <span className="text-sm font-semibold text-white">
+            {activePersona.name}
+          </span>
         </div>
       </div>
 
@@ -160,7 +69,7 @@ export function HeroChatPreview({
             <button
               key={persona.id}
               type="button"
-              onClick={() => handlePersonaClick(persona.id)}
+              onClick={() => onSelectPersona(persona.id)}
               className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 border cursor-pointer"
               style={
                 isActive
@@ -232,9 +141,6 @@ export function HeroChatPreview({
                   <span className="text-[11px] font-medium text-zinc-400">
                     {activePersona.name}
                   </span>
-                  <span className="text-[10px] font-mono text-zinc-500">
-                    via {activeModel.modelString.split('/').pop()}
-                  </span>
                 </div>
                 <div className="glass-panel px-4 py-3 rounded-2xl rounded-tl-sm text-sm text-zinc-200 leading-relaxed">
                   {replyText}
@@ -256,13 +162,7 @@ export function HeroChatPreview({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => {
-                    if (isSpeaking) {
-                      speechService.stop();
-                      setIsSpeaking(false);
-                    }
-                    setScenarioIndex(idx);
-                  }}
+                  onClick={() => setScenarioIndex(idx)}
                   className={`px-2.5 py-1 rounded-full text-[11px] transition-colors border cursor-pointer ${
                     active
                       ? 'bg-white/15 border-white/25 text-white'

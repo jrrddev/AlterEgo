@@ -20,7 +20,6 @@ import {
   Server,
   ShieldCheck,
   Sparkles,
-  Volume2,
 } from 'lucide-react';
 
 interface HomepageClientProps {
@@ -76,14 +75,6 @@ export function HomepageClient({
             <div className="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
               {/* Left Editorial Copy */}
               <div className="lg:col-span-5 space-y-6">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs font-medium text-zinc-300">
-                  <span
-                    className="w-2 h-2 rounded-full animate-pulse transition-colors duration-500"
-                    style={{ backgroundColor: activePersona.primaryColor }}
-                  />
-                  <span>7 Adaptive Personas • Dual-Server AI</span>
-                </div>
-
                 <h1 className="text-4xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-tight leading-[1.07] text-white">
                   AI conversations with{' '}
                   <span
@@ -98,8 +89,8 @@ export function HomepageClient({
 
                 <p className="text-base sm:text-lg text-zinc-400 leading-relaxed max-w-xl">
                   Swap between seven distinct AI minds in a single click. The
-                  interface theme, temperature tuning, and spoken voice adapt
-                  around every persona—backed by OpenRouter and Gemini failover.
+                  interface theme, tone, and spoken voice adapt around every
+                  persona—backed by multi-server failover.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -187,7 +178,7 @@ export function HomepageClient({
                   key={persona.id}
                   type="button"
                   onClick={() => setActivePersonaId(persona.id)}
-                  className="group text-left p-5 rounded-2xl border transition-all duration-300 flex flex-col justify-between gap-4 cursor-pointer relative overflow-hidden"
+                  className="group text-left p-5 rounded-2xl border transition-all duration-300 flex flex-col justify-start cursor-pointer relative overflow-hidden"
                   style={
                     isSelected
                       ? {
@@ -202,26 +193,14 @@ export function HomepageClient({
                   }
                 >
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div
-                        className="w-11 h-11 rounded-xl flex items-center justify-center text-2xl border transition-transform duration-300 group-hover:scale-105"
-                        style={{
-                          backgroundColor: `${persona.primaryColor}1a`,
-                          borderColor: `${persona.primaryColor}44`,
-                        }}
-                      >
-                        {persona.avatar}
-                      </div>
-                      <span
-                        className="text-[11px] font-mono px-2 py-0.5 rounded-full border"
-                        style={{
-                          color: persona.primaryColor,
-                          backgroundColor: `${persona.primaryColor}14`,
-                          borderColor: `${persona.primaryColor}33`,
-                        }}
-                      >
-                        temp {persona.temperature.toFixed(1)}
-                      </span>
+                    <div
+                      className="w-11 h-11 rounded-xl flex items-center justify-center text-2xl border transition-transform duration-300 group-hover:scale-105"
+                      style={{
+                        backgroundColor: `${persona.primaryColor}1a`,
+                        borderColor: `${persona.primaryColor}44`,
+                      }}
+                    >
+                      {persona.avatar}
                     </div>
 
                     <div>
@@ -232,16 +211,6 @@ export function HomepageClient({
                         {meta.tagline}
                       </p>
                     </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Volume2 size={12} /> {meta.voiceProfile}
-                    </span>
-                    <span
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: persona.primaryColor }}
-                    />
                   </div>
                 </button>
               );
@@ -294,135 +263,60 @@ export function HomepageClient({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Feature 1 (Wide) */}
-              <div className="md:col-span-2 rounded-2xl border border-white/10 bg-[#111115]/80 p-6 sm:p-7 flex flex-col justify-between gap-6">
-                <div className="space-y-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white">
-                    <Palette size={20} />
-                  </div>
-                  <h3 className="text-xl font-semibold text-white">
-                    Dynamic Persona Theming
-                  </h3>
-                  <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
-                    Every persona injects its own CSS accent tokens into the
-                    workspace in real time. Switch from Sarcastic Mentor’s
-                    electric violet to Zen Master’s calm teal or Motivational
-                    Speaker’s high-energy orange without reloading.
-                  </p>
+              <div className="md:col-span-2 rounded-2xl border border-white/10 bg-[#111115]/80 p-6 sm:p-7 space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white">
+                  <Palette size={20} />
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {personaList.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setActivePersonaId(p.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] text-zinc-300 transition-colors cursor-pointer"
-                    >
-                      <span
-                        className="w-2 h-2 rounded-full"
-                        style={{ backgroundColor: p.primaryColor }}
-                      />
-                      <span>{p.name}</span>
-                    </button>
-                  ))}
-                </div>
+                <h3 className="text-xl font-semibold text-white">
+                  Dynamic Persona Theming
+                </h3>
+                <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
+                  Each persona shifts the workspace colors in real time, giving
+                  every conversation its own look and mood without reloading.
+                </p>
               </div>
 
               {/* Feature 2 */}
-              <div className="rounded-2xl border border-white/10 bg-[#111115]/80 p-6 sm:p-7 flex flex-col justify-between gap-6">
-                <div className="space-y-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white">
-                    <AudioWaveform size={20} />
-                  </div>
-                  <h3 className="text-xl font-semibold text-white">
-                    Modulated Voice Output
-                  </h3>
-                  <p className="text-sm text-zinc-400 leading-relaxed">
-                    Powered by the native Web Speech API, AlterEgo speaks replies
-                    with persona-specific pitch and speed—with one-click mute
-                    control right in the composer.
-                  </p>
+              <div className="rounded-2xl border border-white/10 bg-[#111115]/80 p-6 sm:p-7 space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white">
+                  <AudioWaveform size={20} />
                 </div>
-                <div className="space-y-2 text-xs font-mono">
-                  <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/10">
-                    <span className="text-zinc-400">🧘 Zen Master</span>
-                    <span className="text-teal-400">0.8x pitch / rate</span>
-                  </div>
-                  <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/10">
-                    <span className="text-zinc-400">🔥 Hype Coach</span>
-                    <span className="text-orange-400">1.2x pitch / rate</span>
-                  </div>
-                </div>
+                <h3 className="text-xl font-semibold text-white">
+                  Modulated Voice Output
+                </h3>
+                <p className="text-sm text-zinc-400 leading-relaxed">
+                  Replies can be spoken aloud with voice pitch and speed matched
+                  to each persona, with one-click mute anytime.
+                </p>
               </div>
 
               {/* Feature 3 */}
-              <div className="rounded-2xl border border-white/10 bg-[#111115]/80 p-6 sm:p-7 flex flex-col justify-between gap-6">
-                <div className="space-y-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white">
-                    <Server size={20} />
-                  </div>
-                  <h3 className="text-xl font-semibold text-white">
-                    Multi-Server Redundancy
-                  </h3>
-                  <p className="text-sm text-zinc-400 leading-relaxed">
-                    Hit a provider rate limit? Switch instantly between Server 1
-                    and Server 2. Your preferred server is saved automatically in
-                    your browser.
-                  </p>
+              <div className="rounded-2xl border border-white/10 bg-[#111115]/80 p-6 sm:p-7 space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white">
+                  <Server size={20} />
                 </div>
-                <div className="space-y-2 text-xs font-mono">
-                  {modelList.map((m) => (
-                    <div
-                      key={m.id}
-                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/10"
-                    >
-                      <span className="text-zinc-200 flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                        {m.name}
-                      </span>
-                      <span className="text-zinc-500 truncate max-w-[155px]">
-                        {m.modelString}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                <h3 className="text-xl font-semibold text-white">
+                  Multi-Server Redundancy
+                </h3>
+                <p className="text-sm text-zinc-400 leading-relaxed">
+                  Switch between servers in one click whenever one slows down or
+                  hits a limit. Your choice is saved automatically.
+                </p>
               </div>
 
               {/* Feature 4 (Wide) */}
-              <div className="md:col-span-2 rounded-2xl border border-white/10 bg-[#111115]/80 p-6 sm:p-7 flex flex-col justify-between gap-6">
-                <div className="space-y-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white">
-                    <ShieldCheck size={20} />
-                  </div>
-                  <h3 className="text-xl font-semibold text-white">
-                    Scoped History & Quota Guardrails
-                  </h3>
-                  <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
-                    Every persona maintains its own isolated 20-message Supabase
-                    thread, paired with HTTP-only JWT sessions, clear-history
-                    controls, and per-account plan limits managed from the
-                    built-in Admin dashboard.
-                  </p>
+              <div className="md:col-span-2 rounded-2xl border border-white/10 bg-[#111115]/80 p-6 sm:p-7 space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white">
+                  <ShieldCheck size={20} />
                 </div>
-                <div className="grid sm:grid-cols-3 gap-3 text-xs">
-                  <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/10">
-                    <div className="font-mono text-zinc-500">CONTEXT</div>
-                    <div className="text-zinc-200 font-medium mt-0.5">
-                      20 msgs / persona
-                    </div>
-                  </div>
-                  <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/10">
-                    <div className="font-mono text-zinc-500">AUTH</div>
-                    <div className="text-zinc-200 font-medium mt-0.5">
-                      HS256 Cookie Session
-                    </div>
-                  </div>
-                  <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/10">
-                    <div className="font-mono text-zinc-500">DEBUG</div>
-                    <div className="text-zinc-200 font-medium mt-0.5">
-                      Expandable Dev Payload
-                    </div>
-                  </div>
-                </div>
+                <h3 className="text-xl font-semibold text-white">
+                  Scoped History & Quota Guardrails
+                </h3>
+                <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
+                  Each persona keeps its own separate chat history with
+                  one-click clearing, secure sessions, and built-in usage
+                  limits.
+                </p>
               </div>
             </div>
           </div>
@@ -448,19 +342,19 @@ export function HomepageClient({
                 step: '01',
                 icon: Layers,
                 title: 'Pick your AlterEgo',
-                desc: 'Choose a personality tailored to the moment—tough mentor feedback, calm Zen clarity, or chaotic comedic relief.',
+                desc: 'Choose a persona that fits your mood—mentor, hype coach, zen guide, and more.',
               },
               {
                 step: '02',
                 icon: Cpu,
-                title: 'Route to your server',
-                desc: 'Send prompts through OpenRouter or Gemini Flash Lite with automatic conversation history scoped per persona.',
+                title: 'Choose a server',
+                desc: 'Send messages on your preferred server with chat history kept separate per persona.',
               },
               {
                 step: '03',
                 icon: MessageSquare,
-                title: 'Read or listen live',
-                desc: 'Get concise responses formatted cleanly in glass chat bubbles, spoken aloud with matching voice modulation.',
+                title: 'Read or listen',
+                desc: 'Get quick, in-character replies you can read or hear spoken aloud.',
               },
             ].map((item) => {
               const Icon = item.icon;
