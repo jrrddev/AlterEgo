@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.13-beta 12-13-2026
+### Design Improvements
+Simpler Homepage Preview Input
+- Shortened the message prompt hint in the homepage chat preview so it stays clean and readable without getting cut off
+
 ## v1.3.12-beta 12-13-2026
 ### Fixes
 Consistent Homepage Preview Size
