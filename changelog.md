@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.12-beta 12-13-2026
+### Fixes
+Consistent Homepage Preview Size
+- Kept the homepage chat preview box at a steady height so it no longer jumps when switching between shorter and longer persona replies
+
 ## v1.3.11-beta 12-13-2026
 ### Design Improvements
 Cleaner Homepage Preview Sidebar

@@ -301,8 +301,8 @@ export function HeroChatPreview({
           </div>
 
           {/* Chat Stream */}
-          <div className="flex-1 min-w-0 p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 min-h-[225px] sm:min-h-[260px] flex flex-col justify-between bg-gradient-to-b from-transparent to-black/30">
-            <div className="space-y-3.5 sm:space-y-4">
+          <div className="flex-1 min-w-0 p-3.5 sm:p-5 flex flex-col justify-between gap-3.5 sm:gap-4 bg-gradient-to-b from-transparent to-black/30">
+            <div className="h-[268px] sm:h-[248px] lg:h-[282px] xl:h-[252px] overflow-y-auto pr-1 space-y-3.5 sm:space-y-4">
               {/* User Message */}
               <div className="flex justify-end">
                 <div className="flex items-start gap-2 sm:gap-2.5 max-w-[92%] sm:max-w-[85%] min-w-0 flex-row-reverse">
@@ -359,7 +359,7 @@ export function HeroChatPreview({
             </div>
 
             {/* Topic Presets + Composer Action */}
-            <div className="pt-3 border-t border-white/10 space-y-3 min-w-0">
+            <div className="pt-3 border-t border-white/10 space-y-3 min-w-0 shrink-0">
               <div className="space-y-2 min-w-0">
                 <div className="text-[11px] font-medium text-zinc-500">
                   Pick a topic
