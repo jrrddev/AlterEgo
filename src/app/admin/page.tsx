@@ -11,7 +11,7 @@ export default async function AdminPage() {
   }
   
   if (session.role !== 'admin') {
-    redirect('/');
+    redirect('/chat');
   }
 
   // Fetch users securely server-side

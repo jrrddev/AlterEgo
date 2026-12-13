@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { login } from '@/app/actions';
 import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import { GithubIcon } from '@/components/GithubIcon';
 
 export default function LoginPage() {
@@ -26,7 +28,7 @@ export default function LoginPage() {
       if (result.role === 'admin') {
         router.push('/admin');
       } else {
-        router.push('/');
+        router.push('/chat');
       }
     }
   };
@@ -34,6 +36,12 @@ export default function LoginPage() {
   return (
     <div className="flex h-screen bg-background items-center justify-center p-4">
       <div className="glass-panel p-8 rounded-2xl w-full max-w-md animate-fade-in flex flex-col items-center relative">
+        <Link
+          href="/"
+          className="absolute top-4 left-4 text-white/70 hover:text-white px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-all inline-flex items-center gap-1.5 text-xs font-medium"
+        >
+          <ArrowLeft size={14} /> Home
+        </Link>
         <a
           href="https://github.com/jrrddev/AlterEgo"
           target="_blank"

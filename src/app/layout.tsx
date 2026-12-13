@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Outfit } from "next/font/google";
+import { Outfit, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -7,9 +7,15 @@ const outfit = Outfit({
   subsets: ["latin"],
 });
 
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+});
+
 export const metadata: Metadata = {
-  title: "AlterEgo AI",
-  description: "Defy typical AI conversations with adaptive personalities.",
+  title: "AlterEgo AI — Adaptive Multi-Persona AI Chat",
+  description:
+    "Defy typical AI conversations with adaptive personalities, dynamic UI theming, modulated voice output, and multi-server AI redundancy.",
   icons: {
     icon: "/AlterEgoLogo.webp",
   },
@@ -23,9 +29,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${outfit.variable} h-full antialiased dark`}
+      className={`${outfit.variable} ${jetbrainsMono.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
+      <body className="min-h-full flex flex-col bg-background text-foreground font-sans selection:bg-primary-500/30 selection:text-white">
         {children}
       </body>
     </html>

@@ -2,8 +2,12 @@ import fs from 'fs';
 import path from 'path';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { getSession } from '@/lib/auth';
 
 export default async function ChangelogPage() {
+  const session = await getSession();
+  const backHref = session ? '/chat' : '/';
+  const backLabel = session ? 'Back to Chat' : 'Back to Home';
   // Read the changelog file from the root directory
   const changelogPath = path.join(process.cwd(), 'changelog.md');
   let rawContent = '';
@@ -67,10 +71,10 @@ export default async function ChangelogPage() {
     <div className="min-h-screen bg-background text-foreground p-6 md:p-12 overflow-y-auto font-sans">
       <div className="max-w-2xl mx-auto animate-fade-in">
         <Link
-          href="/"
+          href={backHref}
           className="inline-flex items-center gap-2 text-white/40 hover:text-white mb-16 transition-colors text-sm font-medium"
         >
-          <ArrowLeft size={16} /> Back to Chat
+          <ArrowLeft size={16} /> {backLabel}
         </Link>
 
         <header className="mb-16">

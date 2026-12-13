@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { PersonaSelector } from "@/components/chat/PersonaSelector";
 import { MessageBubble, type Message } from "@/components/chat/MessageBubble";
 import { ChatInput } from "@/components/chat/ChatInput";
@@ -14,6 +14,31 @@ import { GithubIcon } from "@/components/GithubIcon";
 import Image from "next/image";
 import Link from "next/link";
 
+const SERVER_STORAGE_KEY = 'alterego_preferred_server';
+const SERVER_CHANGE_EVENT = 'alterego-server-change';
+
+function subscribePreferredServer(callback: () => void) {
+  window.addEventListener('storage', callback);
+  window.addEventListener(SERVER_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener(SERVER_CHANGE_EVENT, callback);
+  };
+}
+
+function getPreferredServerSnapshot() {
+  const saved = localStorage.getItem(SERVER_STORAGE_KEY);
+  return saved && modelList.some(m => m.id === saved) ? saved : modelList[0].id;
+}
+
+function getPreferredServerDefault() {
+  return modelList[0].id;
+}
+
+interface ChatApiError extends Error {
+  details?: string;
+}
+
 export default function ChatClientUI({
   initialUsage
 }: {
@@ -21,23 +46,19 @@ export default function ChatClientUI({
 }) {
   const [usage, setUsage] = useState(initialUsage);
   const [selectedPersona, setSelectedPersona] = useState(personaList[0]);
-  const [selectedModelId, setSelectedModelId] = useState(modelList[0].id);
+  const selectedModelId = useSyncExternalStore(
+    subscribePreferredServer,
+    getPreferredServerSnapshot,
+    getPreferredServerDefault
+  );
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Load saved server preference on mount
-  useEffect(() => {
-    const saved = localStorage.getItem('alterego_preferred_server');
-    if (saved && modelList.find(m => m.id === saved)) {
-      setSelectedModelId(saved);
-    }
-  }, []);
-
   const handleServerChange = (id: string) => {
-    setSelectedModelId(id);
-    localStorage.setItem('alterego_preferred_server', id);
+    localStorage.setItem(SERVER_STORAGE_KEY, id);
+    window.dispatchEvent(new Event(SERVER_CHANGE_EVENT));
   };
 
   // Load history from DB on persona change
@@ -85,7 +106,7 @@ export default function ChatClientUI({
 
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
-        const errorToThrow = new Error(errData.error || "Failed to fetch response") as any;
+        const errorToThrow: ChatApiError = new Error(errData.error || "Failed to fetch response");
         errorToThrow.details = errData.details;
         throw errorToThrow;
       }
@@ -111,15 +132,24 @@ export default function ChatClientUI({
         rate: selectedPersona.id === 'zen_master' ? 0.8 : selectedPersona.id === 'hype_coach' ? 1.2 : 1.0,
       });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
+      const chatError = error as ChatApiError;
+      let parsedDetails: unknown = undefined;
+      if (chatError.details) {
+        try {
+          parsedDetails = JSON.parse(chatError.details);
+        } catch {
+          parsedDetails = chatError.details;
+        }
+      }
       const errorMsg: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: `Oops! ${error.message || "Something went wrong."}\n\n💡 Tip: Try switching to a different Server Connection in top or sidebar menu!`,
+        content: `Oops! ${chatError.message || "Something went wrong."}\n\n💡 Tip: Try switching to a different Server Connection in top or sidebar menu!`,
         errorPayload: JSON.stringify({ 
-          error: error.message, 
-          details: error.details ? JSON.parse(error.details) : undefined,
+          error: chatError.message, 
+          details: parsedDetails,
           time: new Date().toISOString() 
         }, null, 2),
         personaId: selectedPersona.id,
@@ -157,14 +187,14 @@ export default function ChatClientUI({
       {/* Sidebar / Persona Selection */}
       <aside className={`w-80 border-r border-white/5 bg-background/95 md:bg-surface/30 backdrop-blur-xl flex flex-col p-6 overflow-y-auto z-50 transition-transform duration-300 ${isSidebarOpen ? 'fixed inset-y-0 left-0 shadow-2xl translate-x-0' : 'fixed -translate-x-full md:relative md:translate-x-0 md:flex'}`}>
         <div className="flex items-center justify-between mb-10">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg overflow-hidden shrink-0">
+          <Link href="/" className="flex items-center gap-3 group" title="Back to Homepage">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg overflow-hidden shrink-0 ring-1 ring-white/10 group-hover:ring-primary-500/50 transition-all">
               <Image src="/AlterEgoLogo.webp" alt="AlterEgo Logo" width={40} height={40} className="object-cover w-full h-full" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-white to-white/60 bg-clip-text text-transparent">
+            <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-white to-white/60 bg-clip-text text-transparent group-hover:to-white transition-all">
               AlterEgo
             </h1>
-          </div>
+          </Link>
           <div className="flex items-center gap-1">
             <a
               href="https://github.com/jrrddev/AlterEgo"
