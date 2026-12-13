@@ -122,6 +122,7 @@ export function InteractivePixelBackdrop({
     let lastNow = performance.now();
 
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       pointer.prevX = pointer.active ? pointer.x : e.clientX;
       pointer.prevY = pointer.active ? pointer.y : e.clientY;
       pointer.x = e.clientX;

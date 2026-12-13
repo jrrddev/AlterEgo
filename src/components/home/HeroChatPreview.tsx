@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   personas,
@@ -45,6 +45,21 @@ export function HeroChatPreview({
   const isSpeaking = speakingKey === currentKey;
 
   const spotlight = usePixelSpotlight<HTMLDivElement>();
+  const personaStripRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = personaStripRef.current;
+    if (!container) return;
+    const pill = container.querySelector<HTMLElement>(
+      `[data-persona-pill="${activePersonaId}"]`
+    );
+    if (!pill) return;
+    const targetLeft = Math.max(
+      0,
+      pill.offsetLeft - (container.clientWidth - pill.offsetWidth) / 2
+    );
+    container.scrollTo({ left: targetLeft, behavior: 'smooth' });
+  }, [activePersonaId]);
 
   useEffect(() => {
     if (revealedKey === currentKey) return;
@@ -118,7 +133,7 @@ export function HeroChatPreview({
       />
 
       {/* Console Header */}
-      <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 bg-white/[0.02]">
+      <div className="relative z-10 flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-white/10 bg-white/[0.02]">
         <div className="flex items-center gap-2.5 min-w-0">
           <PersonaAvatar
             persona={activePersona}
@@ -149,8 +164,9 @@ export function HeroChatPreview({
           <button
             type="button"
             onClick={() => setReplayCount((c) => c + 1)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-zinc-300 hover:text-white transition-colors cursor-pointer"
             title="Replay thinking animation"
+            aria-label="Replay thinking animation"
           >
             <RotateCcw size={12} />
             <span className="hidden sm:inline">Replay</span>
@@ -160,8 +176,9 @@ export function HeroChatPreview({
             type="button"
             onClick={handleToggleSpeak}
             disabled={isThinking}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-zinc-300 hover:text-white disabled:opacity-45 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-zinc-300 hover:text-white disabled:opacity-45 transition-colors cursor-pointer"
             title={isSpeaking ? 'Stop voice preview' : 'Listen to reply'}
+            aria-label={isSpeaking ? 'Stop voice preview' : 'Listen to reply'}
           >
             {isSpeaking ? <Square size={11} /> : <Volume2 size={12} />}
             <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
@@ -170,50 +187,60 @@ export function HeroChatPreview({
       </div>
 
       {/* Persona Pill Switcher */}
-      <div className="relative z-10 px-4 py-2.5 border-b border-white/5 bg-black/30 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        {personaList.map((persona) => {
-          const isActive = persona.id === activePersonaId;
-          const [pr, pg, pb] = PERSONA_MATRIX_CONFIG[persona.id].rgb;
-          return (
-            <button
-              key={persona.id}
-              type="button"
-              data-cursor-persona={persona.id}
-              onClick={() => onSelectPersona(persona.id)}
-              className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 border cursor-pointer"
-              style={
-                isActive
-                  ? {
-                      backgroundColor: `rgba(${pr}, ${pg}, ${pb}, 0.16)`,
-                      borderColor: `rgba(${pr}, ${pg}, ${pb}, 0.45)`,
-                      color: '#fafafa',
-                      boxShadow: `0 0 14px -4px rgba(${pr}, ${pg}, ${pb}, 0.5)`,
-                    }
-                  : {
-                      backgroundColor: 'rgba(255,255,255,0.03)',
-                      borderColor: 'rgba(255,255,255,0.06)',
-                      color: '#a1a1aa',
-                    }
-              }
-            >
-              <PersonaSigil
-                personaId={persona.id}
-                size={16}
-                intensity={isActive ? 1 : 0.68}
-                speed={isActive ? 0.95 : 0.7}
-              />
-              <span>{persona.name}</span>
-            </button>
-          );
-        })}
+      <div className="relative z-10 border-b border-white/5 bg-black/30">
+        <div
+          ref={personaStripRef}
+          className="px-3.5 sm:px-4 pr-8 sm:pr-4 py-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x"
+        >
+          {personaList.map((persona) => {
+            const isActive = persona.id === activePersonaId;
+            const [pr, pg, pb] = PERSONA_MATRIX_CONFIG[persona.id].rgb;
+            return (
+              <button
+                key={persona.id}
+                type="button"
+                data-persona-pill={persona.id}
+                data-cursor-persona={persona.id}
+                onClick={() => onSelectPersona(persona.id)}
+                className="shrink-0 snap-start inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium transition-all duration-300 border cursor-pointer"
+                style={
+                  isActive
+                    ? {
+                        backgroundColor: `rgba(${pr}, ${pg}, ${pb}, 0.16)`,
+                        borderColor: `rgba(${pr}, ${pg}, ${pb}, 0.45)`,
+                        color: '#fafafa',
+                        boxShadow: `0 0 14px -4px rgba(${pr}, ${pg}, ${pb}, 0.5)`,
+                      }
+                    : {
+                        backgroundColor: 'rgba(255,255,255,0.03)',
+                        borderColor: 'rgba(255,255,255,0.06)',
+                        color: '#a1a1aa',
+                      }
+                }
+              >
+                <PersonaSigil
+                  personaId={persona.id}
+                  size={16}
+                  intensity={isActive ? 1 : 0.68}
+                  speed={isActive ? 0.95 : 0.7}
+                />
+                <span>{persona.name}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#0a0a0e]/95 to-transparent sm:hidden"
+        />
       </div>
 
       {/* Chat Stream */}
-      <div className="relative z-10 p-4 sm:p-5 space-y-4 min-h-[260px] flex flex-col justify-between bg-gradient-to-b from-transparent to-black/30">
-        <div className="space-y-4">
+      <div className="relative z-10 p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 min-h-[225px] sm:min-h-[260px] flex flex-col justify-between bg-gradient-to-b from-transparent to-black/30">
+        <div className="space-y-3.5 sm:space-y-4">
           {/* User Message */}
           <div className="flex justify-end">
-            <div className="flex items-start gap-2.5 max-w-[85%] flex-row-reverse">
+            <div className="flex items-start gap-2 sm:gap-2.5 max-w-[92%] sm:max-w-[85%] flex-row-reverse">
               <div
                 className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 border transition-colors duration-500"
                 style={{
@@ -225,7 +252,7 @@ export function HeroChatPreview({
                 <User size={14} />
               </div>
               <div
-                className="px-3.5 py-2.5 rounded-2xl rounded-tr-sm text-sm text-zinc-100 border transition-colors duration-500"
+                className="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl rounded-tr-sm text-[13.5px] sm:text-sm text-zinc-100 border transition-colors duration-500"
                 style={{
                   backgroundColor: `rgba(${r}, ${g}, ${b}, 0.1)`,
                   borderColor: `rgba(${r}, ${g}, ${b}, 0.25)`,
@@ -238,7 +265,7 @@ export function HeroChatPreview({
 
           {/* Assistant Message */}
           <div className="flex justify-start">
-            <div className="flex items-start gap-2.5 max-w-[92%]">
+            <div className="flex items-start gap-2 sm:gap-2.5 max-w-[96%] sm:max-w-[92%]">
               <PersonaAvatar
                 persona={activePersona}
                 size="xs"
@@ -256,7 +283,7 @@ export function HeroChatPreview({
                 ) : (
                   <div
                     key={currentKey}
-                    className="glass-panel px-4 py-3 rounded-2xl rounded-tl-sm text-sm text-zinc-200 leading-relaxed animate-slide-up"
+                    className="glass-panel px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl rounded-tl-sm text-[13.5px] sm:text-sm text-zinc-200 leading-relaxed animate-slide-up"
                   >
                     {replyText}
                   </div>
@@ -268,36 +295,41 @@ export function HeroChatPreview({
 
         {/* Prompt Presets + Composer Action */}
         <div className="pt-3 border-t border-white/10 space-y-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-zinc-500 inline-flex items-center gap-1 mr-1">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-1.5">
+            <span className="text-[11px] text-zinc-500 inline-flex items-center gap-1 mr-1 shrink-0">
               <Sparkles size={11} /> Try prompt:
             </span>
-            {promptScenarios.map((item, idx) => {
-              const active = idx === scenarioIndex;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setScenarioIndex(idx)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] transition-colors border cursor-pointer ${
-                    active
-                      ? 'bg-white/15 border-white/25 text-white'
-                      : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.07]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 sm:contents">
+              {promptScenarios.map((item, idx) => {
+                const active = idx === scenarioIndex;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setScenarioIndex(idx)}
+                    className={`shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full text-xs sm:text-[11px] transition-colors border cursor-pointer ${
+                      active
+                        ? 'bg-white/15 border-white/25 text-white'
+                        : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.07]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5">
             <span className="text-xs sm:text-sm text-zinc-400 truncate">
-              Chat with {activePersona.name} in the full app...
+              <span className="sm:hidden">Chat with {activePersona.name}...</span>
+              <span className="hidden sm:inline">
+                Chat with {activePersona.name} in the full app...
+              </span>
             </span>
             <Link
               href={isAuthenticated ? '/chat' : '/login'}
-              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-all shadow-md hover:brightness-110"
+              className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold text-white transition-all shadow-md hover:brightness-110"
               style={{
                 backgroundColor: activePersona.secondaryColor,
               }}

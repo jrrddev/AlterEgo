@@ -4,6 +4,7 @@ import { useCallback, type PointerEvent as ReactPointerEvent } from 'react';
 
 export function usePixelSpotlight<T extends HTMLElement>() {
   const onPointerMove = useCallback((e: ReactPointerEvent<T>) => {
+    if (e.pointerType === 'touch') return;
     const el = e.currentTarget;
     const rect = el.getBoundingClientRect();
     const x = e.clientX - rect.left;

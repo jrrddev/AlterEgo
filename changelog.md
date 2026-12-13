@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.9-beta 12-13-2026
+### Design Improvements
+Improved Mobile Homepage Layout
+- Added a quick Start or Chat button to the mobile header and improved the navigation menu
+- Made persona cards display in a balanced two-column grid on phones for easier browsing
+- Improved the interactive chat preview on smaller screens with smoother scrolling across personas and prompt options
+- Refined spacing, stacked action buttons, and tap targets across all homepage sections for mobile screens
+
 ## v1.3.8-beta 12-13-2026
 ### Design Improvements
 Footer Branding Update

@@ -90,7 +90,7 @@ function PersonaMatrixCard({
       onPointerMove={spotlight.onPointerMove}
       onPointerLeave={spotlight.onPointerLeave}
       onClick={() => onSelect(persona.id)}
-      className="group text-left p-5 rounded-2xl border transition-all duration-300 flex flex-col justify-between gap-5 cursor-pointer relative overflow-hidden pixel-panel"
+      className="group text-left p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border transition-all duration-300 flex flex-col justify-between gap-3 sm:gap-5 cursor-pointer relative overflow-hidden pixel-panel"
       style={
         isSelected
           ? {
@@ -103,7 +103,7 @@ function PersonaMatrixCard({
     >
       <PixelCardOverlay rgb={matrixConfig.rgb} active={isSelected} />
 
-      <div className="relative z-10 space-y-4 w-full">
+      <div className="relative z-10 space-y-3 sm:space-y-4 w-full">
         <div className="flex items-start justify-between gap-2">
           <PersonaAvatar
             persona={persona}
@@ -113,7 +113,7 @@ function PersonaMatrixCard({
             className="group-hover:scale-105"
           />
           <span
-            className="font-pixel-dots text-xs px-2 py-0.5 rounded-md border bg-black/45 transition-colors"
+            className="font-pixel-dots text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-md border bg-black/45 transition-colors"
             style={
               isSelected
                 ? {
@@ -131,14 +131,16 @@ function PersonaMatrixCard({
         </div>
 
         <div>
-          <h3 className="text-base font-semibold text-white">{persona.name}</h3>
-          <p className="text-xs sm:text-sm text-zinc-400 mt-1 leading-relaxed">
+          <h3 className="text-[13.5px] sm:text-base font-semibold text-white leading-snug">
+            {persona.name}
+          </h3>
+          <p className="text-[11.5px] sm:text-sm text-zinc-400 mt-1 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
             {meta.tagline}
           </p>
         </div>
       </div>
 
-      <div className="relative z-10 pt-3 border-t border-white/10 w-full flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+      <div className="relative z-10 pt-2.5 sm:pt-3 border-t border-white/10 w-full flex items-center justify-between gap-2 text-[10.5px] sm:text-[11px] text-zinc-400">
         <span className="inline-flex items-center gap-1.5 truncate">
           <span
             className="w-1.5 h-1.5 rounded-[1px] shrink-0"
@@ -146,7 +148,7 @@ function PersonaMatrixCard({
           />
           <span className="truncate">{matrixConfig.label}</span>
         </span>
-        <span className="font-mono text-[10px] text-zinc-500 shrink-0">
+        <span className="hidden sm:inline font-mono text-[10px] text-zinc-500 shrink-0">
           {meta.voiceProfile}
         </span>
       </div>
@@ -223,11 +225,11 @@ export function HomepageClient({
         className="pointer-events-none fixed inset-0 overflow-hidden z-0"
       >
         <div
-          className="absolute -top-44 left-1/2 -translate-x-1/2 w-[780px] h-[480px] rounded-full blur-[150px] opacity-15 transition-colors duration-700"
+          className="absolute -top-44 left-1/2 -translate-x-1/2 w-[420px] sm:w-[780px] h-[300px] sm:h-[480px] rounded-full blur-[150px] opacity-15 transition-colors duration-700"
           style={{ backgroundColor: activePersona.primaryColor }}
         />
         <div
-          className="absolute top-[42%] -right-40 w-[440px] h-[440px] rounded-full blur-[150px] opacity-10 transition-colors duration-700"
+          className="absolute top-[42%] -right-40 w-[280px] sm:w-[440px] h-[280px] sm:h-[440px] rounded-full blur-[150px] opacity-10 transition-colors duration-700"
           style={{ backgroundColor: activePersona.secondaryColor }}
         />
       </div>
@@ -241,10 +243,10 @@ export function HomepageClient({
       <main className="relative z-10 flex-1">
         {/* HERO SECTION */}
         <section className="relative border-b border-white/5">
-          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-20 md:pt-20 md:pb-28">
-            <div className="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-12 sm:pb-16 md:pt-20 md:pb-28">
+            <div className="grid lg:grid-cols-12 gap-8 sm:gap-10 items-center">
               {/* Left Editorial Copy */}
-              <div className="lg:col-span-5 space-y-6">
+              <div className="lg:col-span-5 space-y-4 sm:space-y-6">
                 <div
                   className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-black/60 backdrop-blur-md text-xs text-zinc-300 transition-colors duration-500"
                   style={{ borderColor: `rgba(${r}, ${g}, ${b}, 0.3)` }}
@@ -261,10 +263,10 @@ export function HomepageClient({
                   </span>
                 </div>
 
-                <h1 className="text-4xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-tight leading-[1.07] text-white">
+                <h1 className="text-[2rem] leading-[1.1] sm:text-5xl lg:text-[3.35rem] sm:leading-[1.07] font-bold tracking-tight text-white">
                   AI conversations with{' '}
                   <span
-                    className="font-pixel-dots inline-block bg-clip-text text-transparent transition-all duration-500"
+                    className="font-pixel-dots inline bg-clip-text text-transparent transition-all duration-500"
                     style={{
                       backgroundImage: `linear-gradient(135deg, #ffffff 12%, rgb(${r}, ${g}, ${b}) 92%)`,
                       filter: `drop-shadow(0 0 20px rgba(${r}, ${g}, ${b}, 0.35))`,
@@ -274,16 +276,16 @@ export function HomepageClient({
                   </span>
                 </h1>
 
-                <p className="text-base sm:text-lg text-zinc-400 leading-relaxed max-w-xl">
+                <p className="text-[15px] sm:text-lg text-zinc-400 leading-relaxed max-w-xl">
                   Switch between seven distinct AI personalities in one click.
                   Each one transforms the glow, thinking style, and voice to
                   match its vibe, backed by reliable servers.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
                   <Link
                     href={isAuthenticated ? '/chat' : '/login'}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white transition-all duration-300 shadow-lg hover:brightness-110"
+                    className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white transition-all duration-300 shadow-lg hover:brightness-110"
                     style={{
                       backgroundColor: activePersona.secondaryColor,
                       boxShadow: `0 10px 30px -8px rgba(${r}, ${g}, ${b}, 0.65)`,
@@ -295,42 +297,55 @@ export function HomepageClient({
 
                   <a
                     href="#personas"
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 transition-colors"
+                    className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 transition-colors"
                   >
                     Explore Personas
                   </a>
                 </div>
 
                 <div className="flex items-center gap-2 text-xs text-zinc-500">
-                  <MousePointerClick size={14} style={{ color: `rgb(${r}, ${g}, ${b})` }} />
-                  <span>
+                  <MousePointerClick
+                    size={14}
+                    className="shrink-0"
+                    style={{ color: `rgb(${r}, ${g}, ${b})` }}
+                  />
+                  <span className="md:hidden">
+                    Tap anywhere to ripple the grid · Swipe personas below
+                  </span>
+                  <span className="hidden md:inline">
                     Move your cursor or click anywhere to light the grid · Press{' '}
                     <span className="font-mono text-zinc-300">1–7</span> to switch
                   </span>
                 </div>
 
                 {/* Pixel Telemetry Strip */}
-                <div className="pt-4 grid grid-cols-3 gap-3 border-t border-white/10 max-w-md">
+                <div className="pt-4 grid grid-cols-3 gap-2 sm:gap-3 border-t border-white/10 sm:max-w-md">
                   <div>
                     <div
-                      className="font-pixel-dots text-2xl font-bold text-white transition-colors"
+                      className="font-pixel-dots text-xl sm:text-2xl font-bold text-white transition-colors"
                       style={{ textShadow: `0 0 18px rgba(${r}, ${g}, ${b}, 0.45)` }}
                     >
                       0{personaList.length}
                     </div>
-                    <div className="text-xs text-zinc-500">AI Personas</div>
+                    <div className="text-[11px] sm:text-xs text-zinc-500 whitespace-nowrap">
+                      AI Personas
+                    </div>
                   </div>
                   <div>
-                    <div className="font-pixel-dots text-2xl font-bold text-white">
+                    <div className="font-pixel-dots text-xl sm:text-2xl font-bold text-white">
                       0{modelList.length}x
                     </div>
-                    <div className="text-xs text-zinc-500">Chat Servers</div>
+                    <div className="text-[11px] sm:text-xs text-zinc-500 whitespace-nowrap">
+                      Chat Servers
+                    </div>
                   </div>
                   <div>
-                    <div className="font-pixel-dots text-2xl font-bold text-white">
+                    <div className="font-pixel-dots text-xl sm:text-2xl font-bold text-white">
                       TTS
                     </div>
-                    <div className="text-xs text-zinc-500">Spoken Replies</div>
+                    <div className="text-[11px] sm:text-xs text-zinc-500 whitespace-nowrap">
+                      Spoken Replies
+                    </div>
                   </div>
                 </div>
               </div>
@@ -350,9 +365,9 @@ export function HomepageClient({
         {/* PERSONA MATRIX SECTION */}
         <section
           id="personas"
-          className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-24"
+          className="scroll-mt-14 sm:scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 md:py-24"
         >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-7 sm:mb-10 md:mb-12">
             <div className="space-y-2 max-w-2xl">
               <div
                 className="font-pixel-dots text-xs uppercase tracking-widest"
@@ -361,16 +376,21 @@ export function HomepageClient({
                 Meet the Personas
               </div>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                Seven unique personalities. Click one to change the vibe.
+                Seven unique personalities. Pick one to change the vibe.
               </h2>
             </div>
             <p className="text-sm text-zinc-400 max-w-sm">
-              Hover a card to preview its LED glow, or click to shift the whole
-              site.
+              <span className="md:hidden">
+                Tap any card to shift the glow and voice across the page.
+              </span>
+              <span className="hidden md:inline">
+                Hover a card to preview its LED glow, or click to shift the whole
+                site.
+              </span>
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             {personaList.map((persona, index) => (
               <PersonaMatrixCard
                 key={persona.id}
@@ -386,25 +406,25 @@ export function HomepageClient({
               href={isAuthenticated ? '/chat' : '/login'}
               onPointerMove={openChatSpotlight.onPointerMove}
               onPointerLeave={openChatSpotlight.onPointerLeave}
-              className="group relative overflow-hidden p-5 rounded-2xl border border-dashed border-white/15 bg-black/50 hover:bg-white/[0.04] hover:border-white/30 transition-all duration-300 flex flex-col justify-between gap-4"
+              className="group relative overflow-hidden p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border border-dashed border-white/15 bg-black/50 hover:bg-white/[0.04] hover:border-white/30 transition-all duration-300 flex flex-col justify-between gap-3 sm:gap-4"
             >
               <PixelCardOverlay rgb={activeRgb} />
 
-              <div className="relative z-10 space-y-3">
-                <div className="w-11 h-11 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white/80 group-hover:text-white transition-colors">
+              <div className="relative z-10 space-y-2.5 sm:space-y-3">
+                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white/80 group-hover:text-white transition-colors">
                   <Sparkles size={20} />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-white">
+                  <h3 className="text-[13.5px] sm:text-base font-semibold text-white leading-snug">
                     Open Full Chat
                   </h3>
-                  <p className="text-xs sm:text-sm text-zinc-400 mt-1 leading-relaxed">
+                  <p className="text-[11.5px] sm:text-sm text-zinc-400 mt-1 leading-snug sm:leading-relaxed line-clamp-3 sm:line-clamp-none">
                     Enjoy saved chat history for each persona, spoken replies,
                     and easy server switching.
                   </p>
                 </div>
               </div>
-              <div className="relative z-10 pt-3 border-t border-white/10 flex items-center justify-between text-xs font-semibold text-white/80 group-hover:text-white">
+              <div className="relative z-10 pt-2.5 sm:pt-3 border-t border-white/10 flex items-center justify-between text-[11px] sm:text-xs font-semibold text-white/80 group-hover:text-white">
                 <span>{isAuthenticated ? 'Open Chat' : 'Sign in to chat'}</span>
                 <ArrowRight
                   size={14}
@@ -418,10 +438,10 @@ export function HomepageClient({
         {/* INTERACTIVE BENTO FEATURES SECTION */}
         <section
           id="features"
-          className="border-t border-white/5 bg-black/25 backdrop-blur-[2px]"
+          className="scroll-mt-14 sm:scroll-mt-16 border-t border-white/5 bg-black/25 backdrop-blur-[2px]"
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-24">
-            <div className="max-w-2xl space-y-2 mb-12">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 md:py-24">
+            <div className="max-w-2xl space-y-2 mb-7 sm:mb-10 md:mb-12">
               <div
                 className="font-pixel-dots text-xs uppercase tracking-widest"
                 style={{ color: `rgb(${r}, ${g}, ${b})` }}
@@ -433,24 +453,24 @@ export function HomepageClient({
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
               {/* Feature 1 (Wide): Live LED Swatch Switcher */}
               <SpotlightPanel
                 rgb={activeRgb}
-                className="md:col-span-2 rounded-2xl pixel-panel p-6 sm:p-7"
+                className="md:col-span-2 rounded-2xl pixel-panel p-5 sm:p-7"
               >
                 <div className="flex flex-col justify-between h-full gap-6">
                   <div className="space-y-3">
                     <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white">
                       <Palette size={20} />
                     </div>
-                    <h3 className="text-xl font-semibold text-white">
+                    <h3 className="text-lg sm:text-xl font-semibold text-white">
                       Matching Pixel Color Themes
                     </h3>
                     <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
                       Every persona shifts the backdrop grid, cursor glow, and
-                      animated icons right away. Click any glowing LED below to
-                      test it live.
+                      animated icons right away. Tap or click any glowing LED
+                      below to test it live.
                     </p>
                   </div>
 
@@ -465,7 +485,7 @@ export function HomepageClient({
                           data-cursor-persona={persona.id}
                           onClick={() => setActivePersonaId(persona.id)}
                           aria-label={`Switch theme to ${persona.name}`}
-                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium transition-all cursor-pointer"
+                          className="inline-flex items-center gap-2 px-2.5 py-2 sm:px-3 sm:py-1.5 rounded-full border text-[11.5px] sm:text-xs font-medium transition-all cursor-pointer"
                           style={
                             selected
                               ? {
@@ -499,7 +519,7 @@ export function HomepageClient({
               {/* Feature 2: Spoken Voice Replies + Interactive LED Equalizer */}
               <SpotlightPanel
                 rgb={activeRgb}
-                className="rounded-2xl pixel-panel p-6 sm:p-7"
+                className="rounded-2xl pixel-panel p-5 sm:p-7"
               >
                 <div className="flex flex-col justify-between h-full gap-5">
                   <div className="space-y-3">
@@ -509,14 +529,15 @@ export function HomepageClient({
                       </div>
                       <button
                         type="button"
+                        aria-pressed={eqPlaying}
                         onClick={() => setEqPlaying((p) => !p)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-zinc-300 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-zinc-300 transition-colors cursor-pointer"
                       >
                         {eqPlaying ? <Volume2 size={12} /> : <VolumeX size={12} />}
                         <span>{eqPlaying ? 'Active' : 'Paused'}</span>
                       </button>
                     </div>
-                    <h3 className="text-xl font-semibold text-white">
+                    <h3 className="text-lg sm:text-xl font-semibold text-white">
                       Spoken Voice Replies
                     </h3>
                     <p className="text-sm text-zinc-400 leading-relaxed">
@@ -553,14 +574,14 @@ export function HomepageClient({
               {/* Feature 3: Instant Backup Servers */}
               <SpotlightPanel
                 rgb={activeRgb}
-                className="rounded-2xl pixel-panel p-6 sm:p-7"
+                className="rounded-2xl pixel-panel p-5 sm:p-7"
               >
                 <div className="flex flex-col justify-between h-full gap-5">
                   <div className="space-y-3">
                     <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white">
                       <Server size={20} />
                     </div>
-                    <h3 className="text-xl font-semibold text-white">
+                    <h3 className="text-lg sm:text-xl font-semibold text-white">
                       Reliable Backup Servers
                     </h3>
                     <p className="text-sm text-zinc-400 leading-relaxed">
@@ -577,7 +598,7 @@ export function HomepageClient({
                           key={server.id}
                           type="button"
                           onClick={() => setDemoServerIndex(idx)}
-                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition-all cursor-pointer"
+                          className="w-full flex items-center justify-between px-3 py-2.5 sm:py-2 rounded-xl border text-xs transition-all cursor-pointer"
                           style={
                             active
                               ? {
@@ -619,14 +640,14 @@ export function HomepageClient({
               {/* Feature 4 (Wide): Custom Thinking & Saved History */}
               <SpotlightPanel
                 rgb={activeRgb}
-                className="md:col-span-2 rounded-2xl pixel-panel p-6 sm:p-7"
+                className="md:col-span-2 rounded-2xl pixel-panel p-5 sm:p-7"
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 h-full">
                   <div className="space-y-3 max-w-md">
                     <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white">
                       <ShieldCheck size={20} />
                     </div>
-                    <h3 className="text-xl font-semibold text-white">
+                    <h3 className="text-lg sm:text-xl font-semibold text-white">
                       Custom Thinking &amp; Separate History
                     </h3>
                     <p className="text-sm text-zinc-400 leading-relaxed">
@@ -636,7 +657,7 @@ export function HomepageClient({
                     </p>
                   </div>
 
-                  <div className="shrink-0 rounded-2xl bg-black/60 border border-white/10 p-4 flex flex-col items-start gap-2.5 min-w-[215px]">
+                  <div className="w-full md:w-auto md:min-w-[215px] shrink-0 rounded-2xl bg-black/60 border border-white/10 p-4 flex flex-col items-start gap-2.5">
                     <span className="font-pixel-dots text-[10px] uppercase tracking-widest text-zinc-400">
                       Live Thinking Preview
                     </span>
@@ -654,9 +675,9 @@ export function HomepageClient({
         {/* WORKFLOW SECTION */}
         <section
           id="workflow"
-          className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-24"
+          className="scroll-mt-14 sm:scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 md:py-24"
         >
-          <div className="max-w-2xl space-y-2 mb-12">
+          <div className="max-w-2xl space-y-2 mb-7 sm:mb-10 md:mb-12">
             <div
               className="font-pixel-dots text-xs uppercase tracking-widest"
               style={{ color: `rgb(${r}, ${g}, ${b})` }}
@@ -668,7 +689,7 @@ export function HomepageClient({
             </h2>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-5">
+          <div className="grid md:grid-cols-3 gap-3.5 sm:gap-5">
             {[
               {
                 step: '01',
@@ -694,12 +715,12 @@ export function HomepageClient({
                 <SpotlightPanel
                   key={item.step}
                   rgb={activeRgb}
-                  className="rounded-2xl pixel-panel p-6"
+                  className="rounded-2xl pixel-panel p-4 sm:p-6"
                 >
-                  <div className="space-y-4">
+                  <div className="space-y-2.5 sm:space-y-4">
                     <div className="flex items-center justify-between">
                       <span
-                        className="font-pixel-dots text-2xl font-bold transition-colors"
+                        className="font-pixel-dots text-xl sm:text-2xl font-bold transition-colors"
                         style={{
                           color: `rgb(${r}, ${g}, ${b})`,
                           textShadow: `0 0 16px rgba(${r}, ${g}, ${b}, 0.45)`,
@@ -712,7 +733,7 @@ export function HomepageClient({
                       </div>
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold text-white">
+                      <h3 className="text-base sm:text-lg font-semibold text-white">
                         {item.title}
                       </h3>
                       <p className="text-sm text-zinc-400 mt-1.5 leading-relaxed">
@@ -727,11 +748,11 @@ export function HomepageClient({
         </section>
 
         {/* BOTTOM CTA */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16 md:pb-20">
           <SpotlightPanel
             rgb={activeRgb}
             active
-            className="rounded-3xl pixel-panel p-8 sm:p-12"
+            className="rounded-2xl sm:rounded-3xl pixel-panel p-5 sm:p-10 md:p-12"
             style={{
               background: `radial-gradient(circle at top right, rgba(${r}, ${g}, ${b}, 0.16), rgba(11, 11, 15, 0.96) 58%)`,
               borderColor: `rgba(${r}, ${g}, ${b}, 0.25)`,
@@ -752,10 +773,10 @@ export function HomepageClient({
                 replies, and backup servers, or ask the developer for a test
                 account.
               </p>
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-2">
                 <Link
                   href={isAuthenticated ? '/chat' : '/login'}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white transition-all shadow-lg hover:brightness-110"
+                  className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white transition-all shadow-lg hover:brightness-110"
                   style={{
                     backgroundColor: activePersona.secondaryColor,
                     boxShadow: `0 10px 28px -8px rgba(${r}, ${g}, ${b}, 0.65)`,
@@ -768,13 +789,13 @@ export function HomepageClient({
                   href="https://jrrd.dev"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 transition-colors"
+                  className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 transition-colors"
                 >
                   Request Test Account
                 </a>
                 <Link
                   href="/changelog"
-                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white transition-colors"
+                  className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white transition-colors"
                 >
                   <History size={15} /> Changelog
                 </Link>
@@ -786,7 +807,7 @@ export function HomepageClient({
 
       {/* FOOTER */}
       <footer className="relative z-10 border-t border-white/10 bg-black/50 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6">
           <div className="space-y-2 max-w-md">
             <div className="flex items-center gap-2.5">
               <Image
@@ -807,17 +828,23 @@ export function HomepageClient({
             </p>
           </div>
 
-          <div className="flex flex-col items-start md:items-end gap-4">
-            <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-400">
-              <Link href="/chat" className="hover:text-white transition-colors">
+          <div className="w-full md:w-auto pt-5 border-t border-white/10 md:pt-0 md:border-0 flex flex-col items-start md:items-end gap-4">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-zinc-400">
+              <Link
+                href="/chat"
+                className="py-1 hover:text-white transition-colors"
+              >
                 Chat Workspace
               </Link>
-              <Link href="/login" className="hover:text-white transition-colors">
+              <Link
+                href="/login"
+                className="py-1 hover:text-white transition-colors"
+              >
                 Sign In
               </Link>
               <Link
                 href="/changelog"
-                className="hover:text-white transition-colors"
+                className="py-1 hover:text-white transition-colors"
               >
                 Changelog
               </Link>
@@ -825,7 +852,7 @@ export function HomepageClient({
                 href="https://jrrd.dev"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
+                className="py-1 hover:text-white transition-colors"
               >
                 jrrd.dev
               </a>
@@ -833,7 +860,7 @@ export function HomepageClient({
                 href="https://github.com/jrrddev/AlterEgo"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+                className="py-1 inline-flex items-center gap-1.5 hover:text-white transition-colors"
               >
                 <GithubIcon size={14} /> GitHub
               </a>
