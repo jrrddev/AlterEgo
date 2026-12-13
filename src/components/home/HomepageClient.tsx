@@ -807,34 +807,52 @@ export function HomepageClient({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-400">
-            <Link href="/chat" className="hover:text-white transition-colors">
-              Chat Workspace
-            </Link>
-            <Link href="/login" className="hover:text-white transition-colors">
-              Sign In
-            </Link>
-            <Link
-              href="/changelog"
-              className="hover:text-white transition-colors"
-            >
-              Changelog
-            </Link>
+          <div className="flex flex-col items-start md:items-end gap-4">
+            <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-400">
+              <Link href="/chat" className="hover:text-white transition-colors">
+                Chat Workspace
+              </Link>
+              <Link href="/login" className="hover:text-white transition-colors">
+                Sign In
+              </Link>
+              <Link
+                href="/changelog"
+                className="hover:text-white transition-colors"
+              >
+                Changelog
+              </Link>
+              <a
+                href="https://jrrd.dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-white transition-colors"
+              >
+                jrrd.dev
+              </a>
+              <a
+                href="https://github.com/jrrddev/AlterEgo"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+              >
+                <GithubIcon size={14} /> GitHub
+              </a>
+            </div>
+
             <a
               href="https://jrrd.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-white transition-colors"
+              aria-label="jrrd labs"
+              className="inline-flex items-center opacity-80 hover:opacity-100 transition-opacity"
             >
-              jrrd.dev
-            </a>
-            <a
-              href="https://github.com/jrrddev/AlterEgo"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
-            >
-              <GithubIcon size={14} /> GitHub
+              <Image
+                src="/jrrd-labs-logo.png"
+                alt="jrrd labs"
+                width={103}
+                height={27}
+                className="h-6 w-auto"
+              />
             </a>
           </div>
         </div>

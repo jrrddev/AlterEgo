@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.8-beta 12-13-2026
+### Design Improvements
+Footer Branding Update
+- Added jrrd labs branding to the right side of the homepage footer
+
 ## v1.3.7-beta 12-13-2026
 ### Design Improvements
 Interactive Pixel Homepage & Custom Cursor
