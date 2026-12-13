@@ -13,7 +13,7 @@ import { LogOut, Bug, Menu, X, History } from "lucide-react";
 import { GithubIcon } from "@/components/GithubIcon";
 import { PersonaAvatar, PersonaSigil } from "@/components/PersonaAvatar";
 import { PersonaThinkingIndicator } from "@/components/PersonaThinkingIndicator";
-import Image from "next/image";
+import { AlterEgoLogo } from "@/components/AlterEgoLogo";
 import Link from "next/link";
 
 const SERVER_STORAGE_KEY = 'alterego_preferred_server';
@@ -191,9 +191,11 @@ export default function ChatClientUI({
       <aside className={`w-80 border-r border-white/5 bg-background/95 md:bg-surface/30 backdrop-blur-xl flex flex-col p-6 overflow-y-auto z-50 transition-transform duration-300 ${isSidebarOpen ? 'fixed inset-y-0 left-0 shadow-2xl translate-x-0' : 'fixed -translate-x-full md:relative md:translate-x-0 md:flex'}`}>
         <div className="flex items-center justify-between mb-10">
           <Link href="/" className="flex items-center gap-3 group" title="Back to Homepage">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg overflow-hidden shrink-0 ring-1 ring-white/10 group-hover:ring-primary-500/50 transition-all">
-              <Image src="/AlterEgoLogo.webp" alt="AlterEgo Logo" width={40} height={40} className="object-cover w-full h-full" />
-            </div>
+            <AlterEgoLogo
+              personaId={selectedPersona.id}
+              size={40}
+              className="w-10 h-10 shrink-0 transition-transform duration-300 group-hover:scale-[1.04]"
+            />
             <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-white to-white/60 bg-clip-text text-transparent group-hover:to-white transition-all">
               AlterEgo
             </h1>

@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.10-beta 12-13-2026
+### Design Improvements
+New Glowing Dot-Matrix Logo
+- Replaced the app logo with a new dark split-diamond dot-matrix mark designed to match the glowing LED theme
+- Made the logo glow and accent color adapt live to whichever persona you have active on the homepage and in the chat workspace
+- Updated the sign-in screen, footer, browser tab icon, and home screen app icon with the new design
+
 ## v1.3.9-beta 12-13-2026
 ### Design Improvements
 Improved Mobile Homepage Layout

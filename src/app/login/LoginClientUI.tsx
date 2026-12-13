@@ -2,8 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import Link from 'next/link';
+import { AlterEgoLogo } from '@/components/AlterEgoLogo';
 import {
   AlertCircle,
   ArrowLeft,
@@ -53,16 +53,10 @@ export function LoginClientUI() {
       <header className="sticky top-0 z-30 border-b border-white/10 bg-background/75 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3 group shrink-0">
-            <div className="w-9 h-9 rounded-xl overflow-hidden ring-1 ring-white/15 group-hover:ring-primary-500/60 transition-all shadow-lg">
-              <Image
-                src="/AlterEgoLogo.webp"
-                alt="AlterEgo Logo"
-                width={36}
-                height={36}
-                className="object-cover w-full h-full"
-                priority
-              />
-            </div>
+            <AlterEgoLogo
+              size={36}
+              className="w-9 h-9 shrink-0 transition-transform duration-300 group-hover:scale-[1.04]"
+            />
             <span className="text-lg font-bold tracking-tight text-white">
               AlterEgo
             </span>
@@ -96,16 +90,7 @@ export function LoginClientUI() {
           <div className="glass-panel rounded-2xl p-7 sm:p-8 w-full animate-slide-up shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
             {/* Header Block */}
             <div className="flex flex-col items-center text-center mb-7">
-              <div className="w-12 h-12 rounded-xl overflow-hidden ring-1 ring-white/15 mb-4 shadow-lg">
-                <Image
-                  src="/AlterEgoLogo.webp"
-                  alt="AlterEgo Logo"
-                  width={48}
-                  height={48}
-                  className="object-cover w-full h-full"
-                  priority
-                />
-              </div>
+              <AlterEgoLogo size={48} className="w-12 h-12 mb-4 shrink-0" />
               <h1 className="text-2xl font-bold tracking-tight text-white">
                 Welcome back
               </h1>

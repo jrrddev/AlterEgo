@@ -72,6 +72,7 @@ Loaded via `next/font/google` in `src/app/layout.tsx`:
 - **Keyboard Shortcuts**: Pressing `1`–`7` on the homepage switches personas directly (ignored while focused inside inputs).
 
 ### Shared LED Matrix & Thinking System (`src/components/`)
+- **Brand Mark (`AlterEgoLogo.tsx`)**: Adaptive `5×5` Obsidian LED Split-Diamond brand logo (`Ego` white-hot facet + `Alter` persona-colored facet connected through a central nexus core), synced dynamically to `PERSONA_MATRIX_CONFIG` alongside static `icon.svg`, `apple-icon.png`, and `AlterEgoLogo.webp` assets.
 - **Shared Engine (`PersonaDotMatrix.tsx`)**: Powers all `PersonaAvatar`, `PersonaSigil`, and `PersonaThinkingIndicator` instances from a single shared `requestAnimationFrame` loop with `IntersectionObserver` viewport culling and `visibilitychange` pausing.
 - **Thinking Pill (`PersonaThinkingIndicator.tsx`)**: Combines a `7×7` LED matrix with `.thinking-shimmer-text` in a compact dark pill (`Judging`, `Locking in`, `Meditating`, etc.).
 - **Obsidian Panels (`.pixel-panel` / `.glass-panel`)**: Dark gradient surfaces with `1px` hairline borders (`rounded-2xl` / `rounded-3xl`) and subtle top-edge highlights.

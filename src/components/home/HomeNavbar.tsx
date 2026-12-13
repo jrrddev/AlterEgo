@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { Menu, X, ArrowRight, Shield } from 'lucide-react';
+import { AlterEgoLogo } from '@/components/AlterEgoLogo';
 import { GithubIcon } from '@/components/GithubIcon';
 import { PersonaSigil } from '@/components/PersonaAvatar';
 import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
@@ -50,16 +50,11 @@ export function HomeNavbar({
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-4">
         {/* Brand + Live Persona LED */}
         <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl overflow-hidden ring-1 ring-white/15 group-hover:ring-white/35 transition-all shadow-lg">
-            <Image
-              src="/AlterEgoLogo.webp"
-              alt="AlterEgo Logo"
-              width={36}
-              height={36}
-              className="object-cover w-full h-full"
-              priority
-            />
-          </div>
+          <AlterEgoLogo
+            personaId={activePersonaId}
+            size={36}
+            className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 transition-transform duration-300 group-hover:scale-[1.04]"
+          />
           <div className="flex items-center gap-2.5">
             <span className="text-base sm:text-lg font-bold tracking-tight text-white">
               AlterEgo

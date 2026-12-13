@@ -12,6 +12,7 @@ import { InteractivePixelBackdrop } from './InteractivePixelBackdrop';
 import { PixelCursor } from './PixelCursor';
 import { PixelCardOverlay, usePixelSpotlight } from './PixelSpotlight';
 import { GithubIcon } from '@/components/GithubIcon';
+import { AlterEgoLogo } from '@/components/AlterEgoLogo';
 import { PersonaAvatar } from '@/components/PersonaAvatar';
 import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
 import { PersonaThinkingIndicator } from '@/components/PersonaThinkingIndicator';
@@ -810,12 +811,10 @@ export function HomepageClient({
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6">
           <div className="space-y-2 max-w-md">
             <div className="flex items-center gap-2.5">
-              <Image
-                src="/AlterEgoLogo.webp"
-                alt="AlterEgo Logo"
-                width={24}
-                height={24}
-                className="rounded-md"
+              <AlterEgoLogo
+                personaId={activePersonaId}
+                size={24}
+                className="w-6 h-6 shrink-0"
               />
               <span className="font-semibold text-white">AlterEgo AI</span>
               <span className="text-xs font-mono text-zinc-500">

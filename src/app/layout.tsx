@@ -22,9 +22,6 @@ export const metadata: Metadata = {
   title: "AlterEgo AI | Chat with 7 Distinct AI Personas",
   description:
     "Chat with seven unique AI personalities, matching color themes, spoken voice replies, and reliable backup servers.",
-  icons: {
-    icon: "/AlterEgoLogo.webp",
-  },
 };
 
 export default function RootLayout({
