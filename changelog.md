@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.4-beta 12-13-2026
+### Design Improvements
+Redesigned Login Page
+- Updated the login page to match the new dark glass look, dot-grid background, and adaptive glow from the homepage
+- Added a clean top navigation bar with a quick link back to the homepage
+- Added a show or hide password toggle button and clearer sign-in error messages
+- Added an interactive personality preview strip so you can test each color vibe before signing in
+
 ## v1.3.3-beta 12-13-2026
 ### Updates
 Simpler Homepage Wording
