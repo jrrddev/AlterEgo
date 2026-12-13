@@ -5,14 +5,24 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Menu, X, ArrowRight, Shield } from 'lucide-react';
 import { GithubIcon } from '@/components/GithubIcon';
+import { PersonaSigil } from '@/components/PersonaAvatar';
+import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
+import { personas, type PersonaId } from '@/lib/personas';
 
 interface HomeNavbarProps {
   isAuthenticated: boolean;
   userRole: 'admin' | 'user' | null;
+  activePersonaId?: PersonaId;
 }
 
-export function HomeNavbar({ isAuthenticated, userRole }: HomeNavbarProps) {
+export function HomeNavbar({
+  isAuthenticated,
+  userRole,
+  activePersonaId = 'sarcastic_mentor',
+}: HomeNavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const activePersona = personas[activePersonaId];
+  const [r, g, b] = PERSONA_MATRIX_CONFIG[activePersonaId].rgb;
 
   const navLinks = [
     { href: '#personas', label: 'Personas' },
@@ -21,11 +31,17 @@ export function HomeNavbar({ isAuthenticated, userRole }: HomeNavbarProps) {
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-background/75 backdrop-blur-xl">
+    <header
+      className="sticky top-0 z-50 border-b bg-[#09090b]/80 backdrop-blur-xl transition-colors duration-500"
+      style={{
+        borderColor: `rgba(${r}, ${g}, ${b}, 0.22)`,
+        boxShadow: `0 6px 28px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(${r}, ${g}, ${b}, 0.12)`,
+      }}
+    >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Brand */}
+        {/* Brand + Live Persona LED */}
         <Link href="/" className="flex items-center gap-3 group shrink-0">
-          <div className="w-9 h-9 rounded-xl overflow-hidden ring-1 ring-white/15 group-hover:ring-primary-500/60 transition-all shadow-lg">
+          <div className="w-9 h-9 rounded-xl overflow-hidden ring-1 ring-white/15 group-hover:ring-white/35 transition-all shadow-lg">
             <Image
               src="/AlterEgoLogo.webp"
               alt="AlterEgo Logo"
@@ -35,13 +51,27 @@ export function HomeNavbar({ isAuthenticated, userRole }: HomeNavbarProps) {
               priority
             />
           </div>
-          <span className="text-lg font-bold tracking-tight text-white">
-            AlterEgo
-          </span>
+          <div className="flex items-center gap-2.5">
+            <span className="text-lg font-bold tracking-tight text-white">
+              AlterEgo
+            </span>
+            <span
+              className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border bg-black/50 text-[11px] font-medium text-zinc-300 transition-colors duration-500"
+              style={{ borderColor: `rgba(${r}, ${g}, ${b}, 0.28)` }}
+            >
+              <PersonaSigil personaId={activePersonaId} size={14} />
+              <span className="max-w-[115px] truncate">
+                {activePersona.name}
+              </span>
+            </span>
+          </div>
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-1" aria-label="Primary navigation">
+        <nav
+          className="hidden md:flex items-center gap-1"
+          aria-label="Primary navigation"
+        >
           {navLinks.map((item) => (
             <a
               key={item.href}
@@ -84,7 +114,11 @@ export function HomeNavbar({ isAuthenticated, userRole }: HomeNavbarProps) {
               )}
               <Link
                 href="/chat"
-                className="px-4 py-2 rounded-xl text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white transition-all shadow-lg shadow-primary-600/20 inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-white transition-all shadow-lg hover:brightness-110 inline-flex items-center gap-1.5"
+                style={{
+                  backgroundColor: activePersona.secondaryColor,
+                  boxShadow: `0 6px 20px -6px rgba(${r}, ${g}, ${b}, 0.65)`,
+                }}
               >
                 Open Workspace <ArrowRight size={15} />
               </Link>
@@ -99,7 +133,11 @@ export function HomeNavbar({ isAuthenticated, userRole }: HomeNavbarProps) {
               </Link>
               <Link
                 href="/chat"
-                className="px-4 py-2 rounded-xl text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white transition-all shadow-lg shadow-primary-600/20 inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-white transition-all shadow-lg hover:brightness-110 inline-flex items-center gap-1.5"
+                style={{
+                  backgroundColor: activePersona.secondaryColor,
+                  boxShadow: `0 6px 20px -6px rgba(${r}, ${g}, ${b}, 0.65)`,
+                }}
               >
                 Start Chatting <ArrowRight size={15} />
               </Link>
@@ -163,7 +201,8 @@ export function HomeNavbar({ isAuthenticated, userRole }: HomeNavbarProps) {
                 <Link
                   href="/chat"
                   onClick={() => setMobileOpen(false)}
-                  className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-primary-600 text-white text-center"
+                  className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white text-center"
+                  style={{ backgroundColor: activePersona.secondaryColor }}
                 >
                   Open Workspace
                 </Link>
@@ -180,7 +219,8 @@ export function HomeNavbar({ isAuthenticated, userRole }: HomeNavbarProps) {
                 <Link
                   href="/chat"
                   onClick={() => setMobileOpen(false)}
-                  className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-primary-600 text-white text-center"
+                  className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white text-center"
+                  style={{ backgroundColor: activePersona.secondaryColor }}
                 >
                   Start Chatting
                 </Link>

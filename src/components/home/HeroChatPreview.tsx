@@ -7,14 +7,22 @@ import {
   personaList,
   PersonaId,
 } from '@/lib/personas';
-import { promptScenarios } from './personaShowcaseData';
+import { personaPreviewMeta, promptScenarios } from './personaShowcaseData';
 import { PersonaAvatar, PersonaSigil } from '@/components/PersonaAvatar';
 import { PersonaThinkingIndicator } from '@/components/PersonaThinkingIndicator';
+import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
+import {
+  PixelCardOverlay,
+  usePixelSpotlight,
+} from '@/components/home/PixelSpotlight';
 import {
   ArrowUpRight,
+  RotateCcw,
   Send,
   Sparkles,
+  Square,
   User,
+  Volume2,
 } from 'lucide-react';
 
 interface HeroChatPreviewProps {
@@ -29,9 +37,14 @@ export function HeroChatPreview({
   isAuthenticated,
 }: HeroChatPreviewProps) {
   const [scenarioIndex, setScenarioIndex] = useState(0);
-  const currentKey = `${activePersonaId}-${scenarioIndex}`;
+  const [replayCount, setReplayCount] = useState(0);
+  const currentKey = `${activePersonaId}-${scenarioIndex}-${replayCount}`;
   const [revealedKey, setRevealedKey] = useState(currentKey);
+  const [speakingKey, setSpeakingKey] = useState<string | null>(null);
   const isThinking = revealedKey !== currentKey;
+  const isSpeaking = speakingKey === currentKey;
+
+  const spotlight = usePixelSpotlight<HTMLDivElement>();
 
   useEffect(() => {
     if (revealedKey === currentKey) return;
@@ -43,51 +56,138 @@ export function HeroChatPreview({
     return () => window.clearTimeout(timer);
   }, [currentKey, revealedKey]);
 
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [currentKey]);
+
   const activePersona = personas[activePersonaId];
+  const matrixConfig = PERSONA_MATRIX_CONFIG[activePersonaId];
+  const meta = personaPreviewMeta[activePersonaId];
+  const [r, g, b] = matrixConfig.rgb;
   const scenario = promptScenarios[scenarioIndex];
   const replyText = scenario.replies[activePersonaId];
 
+  const handleToggleSpeak = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
+
+    if (isSpeaking) {
+      synth.cancel();
+      setSpeakingKey(null);
+      return;
+    }
+
+    synth.cancel();
+    const utterance = new SpeechSynthesisUtterance(replyText);
+    utterance.pitch = meta.pitch;
+    utterance.rate = meta.rate;
+    const voices = synth.getVoices();
+    const preferredVoice =
+      voices.find((v) => v.lang === 'en-US' && v.name.includes('Google')) ||
+      voices.find((v) => v.lang.startsWith('en')) ||
+      voices[0];
+    if (preferredVoice) utterance.voice = preferredVoice;
+    utterance.onend = () => setSpeakingKey(null);
+    utterance.onerror = () => setSpeakingKey(null);
+    setSpeakingKey(currentKey);
+    synth.speak(utterance);
+  };
+
   return (
-    <div className="relative rounded-2xl border border-white/10 bg-[#111115]/90 backdrop-blur-xl shadow-2xl overflow-hidden transition-all duration-500">
-      {/* Subtle top edge accent */}
+    <div
+      onPointerMove={spotlight.onPointerMove}
+      onPointerLeave={spotlight.onPointerLeave}
+      className="group relative rounded-2xl pixel-panel overflow-hidden transition-all duration-500"
+      style={{
+        borderColor: `rgba(${r}, ${g}, ${b}, 0.28)`,
+        boxShadow: `0 22px 60px -18px rgba(0, 0, 0, 0.8), 0 0 42px -18px rgba(${r}, ${g}, ${b}, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08)`,
+      }}
+    >
+      <PixelCardOverlay rgb={matrixConfig.rgb} active />
+
+      {/* Top LED Accent Bar */}
       <div
-        className="h-0.5 w-full transition-colors duration-500"
+        className="h-0.5 w-full transition-colors duration-500 relative z-10"
         style={{
-          background: `linear-gradient(90deg, transparent, ${activePersona.primaryColor}, transparent)`,
+          background: `linear-gradient(90deg, transparent, rgb(${r}, ${g}, ${b}), transparent)`,
         }}
       />
 
-      {/* Simulator Chrome Header */}
-      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 bg-white/[0.02]">
-        <div className="flex items-center gap-2.5">
+      {/* Console Header */}
+      <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 bg-white/[0.02]">
+        <div className="flex items-center gap-2.5 min-w-0">
           <PersonaAvatar
             persona={activePersona}
             size="sm"
             shape="circle"
             variant="tinted"
           />
-          <span className="text-sm font-semibold text-white">
-            {activePersona.name}
-          </span>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-white truncate">
+              {activePersona.name}
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+              <span
+                className="inline-block w-1.5 h-1.5 rounded-[1px]"
+                style={{
+                  backgroundColor: `rgb(${r}, ${g}, ${b})`,
+                  boxShadow: `0 0 8px rgba(${r}, ${g}, ${b}, 0.9)`,
+                }}
+              />
+              <span className="font-pixel-dots uppercase tracking-wider text-[10px]">
+                {isThinking ? matrixConfig.label : 'ONLINE'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setReplayCount((c) => c + 1)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+            title="Replay thinking animation"
+          >
+            <RotateCcw size={12} />
+            <span className="hidden sm:inline">Replay</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleSpeak}
+            disabled={isThinking}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-zinc-300 hover:text-white disabled:opacity-45 transition-colors cursor-pointer"
+            title={isSpeaking ? 'Stop voice preview' : 'Listen to reply'}
+          >
+            {isSpeaking ? <Square size={11} /> : <Volume2 size={12} />}
+            <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
+          </button>
         </div>
       </div>
 
       {/* Persona Pill Switcher */}
-      <div className="px-4 py-2.5 border-b border-white/5 bg-black/20 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div className="relative z-10 px-4 py-2.5 border-b border-white/5 bg-black/30 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {personaList.map((persona) => {
           const isActive = persona.id === activePersonaId;
+          const [pr, pg, pb] = PERSONA_MATRIX_CONFIG[persona.id].rgb;
           return (
             <button
               key={persona.id}
               type="button"
+              data-cursor-persona={persona.id}
               onClick={() => onSelectPersona(persona.id)}
               className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 border cursor-pointer"
               style={
                 isActive
                   ? {
-                      backgroundColor: `${persona.primaryColor}22`,
-                      borderColor: `${persona.primaryColor}66`,
+                      backgroundColor: `rgba(${pr}, ${pg}, ${pb}, 0.16)`,
+                      borderColor: `rgba(${pr}, ${pg}, ${pb}, 0.45)`,
                       color: '#fafafa',
+                      boxShadow: `0 0 14px -4px rgba(${pr}, ${pg}, ${pb}, 0.5)`,
                     }
                   : {
                       backgroundColor: 'rgba(255,255,255,0.03)',
@@ -109,7 +209,7 @@ export function HeroChatPreview({
       </div>
 
       {/* Chat Stream */}
-      <div className="p-4 sm:p-5 space-y-4 min-h-[250px] flex flex-col justify-between bg-gradient-to-b from-transparent to-black/20">
+      <div className="relative z-10 p-4 sm:p-5 space-y-4 min-h-[260px] flex flex-col justify-between bg-gradient-to-b from-transparent to-black/30">
         <div className="space-y-4">
           {/* User Message */}
           <div className="flex justify-end">
@@ -117,9 +217,9 @@ export function HeroChatPreview({
               <div
                 className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 border transition-colors duration-500"
                 style={{
-                  backgroundColor: `${activePersona.primaryColor}20`,
-                  borderColor: `${activePersona.primaryColor}40`,
-                  color: activePersona.primaryColor,
+                  backgroundColor: `rgba(${r}, ${g}, ${b}, 0.14)`,
+                  borderColor: `rgba(${r}, ${g}, ${b}, 0.35)`,
+                  color: `rgb(${r}, ${g}, ${b})`,
                 }}
               >
                 <User size={14} />
@@ -127,8 +227,8 @@ export function HeroChatPreview({
               <div
                 className="px-3.5 py-2.5 rounded-2xl rounded-tr-sm text-sm text-zinc-100 border transition-colors duration-500"
                 style={{
-                  backgroundColor: `${activePersona.primaryColor}15`,
-                  borderColor: `${activePersona.primaryColor}30`,
+                  backgroundColor: `rgba(${r}, ${g}, ${b}, 0.1)`,
+                  borderColor: `rgba(${r}, ${g}, ${b}, 0.25)`,
                 }}
               >
                 {scenario.userMessage}
@@ -145,7 +245,7 @@ export function HeroChatPreview({
                 shape="circle"
                 variant="surface"
               />
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="flex items-center gap-2 px-0.5">
                   <span className="text-[11px] font-medium text-zinc-400">
                     {activePersona.name}
@@ -155,7 +255,7 @@ export function HeroChatPreview({
                   <PersonaThinkingIndicator persona={activePersona} size="sm" />
                 ) : (
                   <div
-                    key={`${activePersonaId}-${scenario.id}`}
+                    key={currentKey}
                     className="glass-panel px-4 py-3 rounded-2xl rounded-tl-sm text-sm text-zinc-200 leading-relaxed animate-slide-up"
                   >
                     {replyText}
@@ -197,7 +297,7 @@ export function HeroChatPreview({
             </span>
             <Link
               href={isAuthenticated ? '/chat' : '/login'}
-              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-all shadow-md"
+              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-all shadow-md hover:brightness-110"
               style={{
                 backgroundColor: activePersona.secondaryColor,
               }}

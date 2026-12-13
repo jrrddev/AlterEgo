@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.3.7-beta 12-13-2026
+### Design Improvements
+Interactive Pixel Homepage & Custom Cursor
+- Redesigned the homepage with a sleek dark dot-matrix pixel theme and glowing accent typography
+- Added an interactive glowing pixel grid background that lights up around your cursor and ripples when you click or switch personas
+- Added a custom glowing pixel cursor on desktop that adapts its color to whatever persona you hover over
+- Added interactive preview controls on the homepage, including thinking replay, spoken voice preview, live theme swatches, a voice equalizer, and a server switch demo
+- Added quick keyboard number shortcuts (1 to 7) to switch personas right from the homepage
+
 ## v1.3.6-beta 12-13-2026
 ### Design Improvements
 Animated Dot-Matrix Persona Icons
