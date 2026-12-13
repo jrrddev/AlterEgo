@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.15-beta 12-13-2026
+### Design Improvements
+Better Mobile Hero Preview
+- Replaced the sideways-scrolling mobile persona bar with a 7-icon quick switcher so all personalities are visible and easy to tap on phones
+- Added an "All" button in the mobile preview to view every persona with its name and short tagline without changing the card size
+- Wrapped all three sample topic buttons so they are visible at once on phones, with larger tap targets for controls
+
 ## v1.3.14-beta 12-13-2026
 ### Updates
 Clickable Homepage Preview Input

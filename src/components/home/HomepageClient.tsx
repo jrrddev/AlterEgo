@@ -311,7 +311,7 @@ export function HomepageClient({
                     style={{ color: `rgb(${r}, ${g}, ${b})` }}
                   />
                   <span className="md:hidden">
-                    Tap anywhere to ripple the grid · Swipe personas below
+                    Tap anywhere to ripple the grid · Switch personas below
                   </span>
                   <span className="hidden md:inline">
                     Move your cursor or click anywhere to light the grid · Press{' '}

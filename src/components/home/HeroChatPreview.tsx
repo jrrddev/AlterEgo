@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   personas,
@@ -17,11 +17,13 @@ import {
 } from '@/components/home/PixelSpotlight';
 import {
   ArrowUpRight,
+  ChevronDown,
   RotateCcw,
   Send,
   Square,
   User,
   Volume2,
+  X,
 } from 'lucide-react';
 
 interface HeroChatPreviewProps {
@@ -37,6 +39,7 @@ export function HeroChatPreview({
 }: HeroChatPreviewProps) {
   const [scenarioIndex, setScenarioIndex] = useState(0);
   const [replayCount, setReplayCount] = useState(0);
+  const [mobilePickerOpen, setMobilePickerOpen] = useState(false);
   const currentKey = `${activePersonaId}-${scenarioIndex}-${replayCount}`;
   const [revealedKey, setRevealedKey] = useState(currentKey);
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
@@ -44,21 +47,11 @@ export function HeroChatPreview({
   const isSpeaking = speakingKey === currentKey;
 
   const spotlight = usePixelSpotlight<HTMLDivElement>();
-  const personaStripRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const container = personaStripRef.current;
-    if (!container) return;
-    const pill = container.querySelector<HTMLElement>(
-      `[data-persona-pill="${activePersonaId}"]`
-    );
-    if (!pill) return;
-    const targetLeft = Math.max(
-      0,
-      pill.offsetLeft - (container.clientWidth - pill.offsetWidth) / 2
-    );
-    container.scrollTo({ left: targetLeft, behavior: 'smooth' });
-  }, [activePersonaId]);
+  const handleSelectPersona = (id: PersonaId) => {
+    onSelectPersona(id);
+    setMobilePickerOpen(false);
+  };
 
   useEffect(() => {
     if (revealedKey === currentKey) return;
@@ -79,6 +72,7 @@ export function HeroChatPreview({
   }, [currentKey]);
 
   const activePersona = personas[activePersonaId];
+  const activeIndex = personaList.findIndex((p) => p.id === activePersonaId);
   const matrixConfig = PERSONA_MATRIX_CONFIG[activePersonaId];
   const meta = personaPreviewMeta[activePersonaId];
   const [r, g, b] = matrixConfig.rgb;
@@ -229,11 +223,11 @@ export function HeroChatPreview({
               <button
                 type="button"
                 onClick={() => setReplayCount((c) => c + 1)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-[34px] rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-zinc-300 hover:text-white transition-colors cursor-pointer"
                 title="Replay thinking animation"
                 aria-label="Replay thinking animation"
               >
-                <RotateCcw size={12} />
+                <RotateCcw size={13} />
                 <span className="hidden xl:inline">Replay</span>
               </button>
 
@@ -241,22 +235,40 @@ export function HeroChatPreview({
                 type="button"
                 onClick={handleToggleSpeak}
                 disabled={isThinking}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-zinc-300 hover:text-white disabled:opacity-45 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-2.5 min-h-[38px] sm:min-h-[34px] rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-zinc-300 hover:text-white disabled:opacity-45 transition-colors cursor-pointer"
                 title={isSpeaking ? 'Stop voice preview' : 'Listen to reply'}
                 aria-label={isSpeaking ? 'Stop voice preview' : 'Listen to reply'}
               >
-                {isSpeaking ? <Square size={11} /> : <Volume2 size={12} />}
+                {isSpeaking ? <Square size={11} /> : <Volume2 size={13} />}
                 <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
               </button>
             </div>
           </div>
 
-          {/* Mobile-Only Persona Pill Switcher */}
-          <div className="sm:hidden relative min-w-0 max-w-full overflow-hidden border-b border-white/5 bg-black/30">
-            <div
-              ref={personaStripRef}
-              className="w-full max-w-full px-3.5 pr-8 py-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x"
-            >
+          {/* Mobile-Only 7-Key LED Persona Dock */}
+          <div className="sm:hidden border-b border-white/10 bg-black/35 px-3 py-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-pixel-dots text-[10px] uppercase tracking-wider text-zinc-400">
+                  Personas
+                </span>
+                <span className="font-mono text-[10px] text-zinc-500">
+                  0{activeIndex + 1}/0{personaList.length}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setMobilePickerOpen((prev) => !prev)}
+                aria-expanded={mobilePickerOpen}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-zinc-300 transition-colors cursor-pointer"
+              >
+                <span>{mobilePickerOpen ? 'Close' : 'All'}</span>
+                {mobilePickerOpen ? <X size={12} /> : <ChevronDown size={12} />}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5">
               {personaList.map((persona) => {
                 const isActive = persona.id === activePersonaId;
                 const [pr, pg, pb] = PERSONA_MATRIX_CONFIG[persona.id].rgb;
@@ -264,45 +276,121 @@ export function HeroChatPreview({
                   <button
                     key={persona.id}
                     type="button"
-                    data-persona-pill={persona.id}
-                    data-cursor-persona={persona.id}
-                    onClick={() => onSelectPersona(persona.id)}
-                    className="shrink-0 snap-start inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-300 border cursor-pointer"
+                    aria-label={persona.name}
+                    aria-pressed={isActive}
+                    title={persona.name}
+                    onClick={() => handleSelectPersona(persona.id)}
+                    className={`relative h-11 flex items-center justify-center rounded-xl border transition-all duration-300 cursor-pointer active:scale-95 ${
+                      isActive ? '' : 'bg-white/[0.03] border-white/[0.07]'
+                    }`}
                     style={
                       isActive
                         ? {
-                            backgroundColor: `rgba(${pr}, ${pg}, ${pb}, 0.16)`,
-                            borderColor: `rgba(${pr}, ${pg}, ${pb}, 0.45)`,
-                            color: '#fafafa',
-                            boxShadow: `0 0 14px -4px rgba(${pr}, ${pg}, ${pb}, 0.5)`,
+                            backgroundColor: `rgba(${pr}, ${pg}, ${pb}, 0.18)`,
+                            borderColor: `rgba(${pr}, ${pg}, ${pb}, 0.5)`,
+                            boxShadow: `0 0 14px -4px rgba(${pr}, ${pg}, ${pb}, 0.55)`,
                           }
-                        : {
-                            backgroundColor: 'rgba(255,255,255,0.03)',
-                            borderColor: 'rgba(255,255,255,0.06)',
-                            color: '#a1a1aa',
-                          }
+                        : undefined
                     }
                   >
                     <PersonaSigil
                       personaId={persona.id}
-                      size={16}
-                      intensity={isActive ? 1 : 0.68}
+                      size={18}
+                      intensity={isActive ? 1 : 0.65}
                       speed={isActive ? 0.95 : 0.7}
                     />
-                    <span>{persona.name}</span>
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-1 left-1/2 -translate-x-1/2 w-3.5 h-0.5 rounded-full"
+                        style={{
+                          backgroundColor: `rgb(${pr}, ${pg}, ${pb})`,
+                          boxShadow: `0 0 6px rgba(${pr}, ${pg}, ${pb}, 0.9)`,
+                        }}
+                      />
+                    )}
                   </button>
                 );
               })}
             </div>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#0a0a0e]/95 to-transparent"
-            />
           </div>
 
           {/* Chat Stream */}
-          <div className="flex-1 min-w-0 p-3.5 sm:p-5 flex flex-col justify-between gap-3.5 sm:gap-4 bg-gradient-to-b from-transparent to-black/30">
-            <div className="h-[268px] sm:h-[248px] lg:h-[282px] xl:h-[252px] overflow-y-auto pr-1 space-y-3.5 sm:space-y-4">
+          <div className="relative flex-1 min-w-0 p-3.5 sm:p-5 flex flex-col justify-between gap-3.5 sm:gap-4 bg-gradient-to-b from-transparent to-black/30">
+            {/* Mobile In-Card Named Persona Picker Overlay */}
+            {mobilePickerOpen && (
+              <div className="sm:hidden absolute inset-0 z-20 bg-[#0b0b10]/95 backdrop-blur-md p-3.5 flex flex-col animate-fade-in">
+                <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/10 shrink-0">
+                  <span className="text-xs font-semibold text-white">
+                    Choose a persona
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobilePickerOpen(false)}
+                    aria-label="Close persona list"
+                    className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-white/[0.05] border border-white/10 text-zinc-300 hover:text-white cursor-pointer"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto space-y-1.5 pr-0.5">
+                  {personaList.map((persona) => {
+                    const isActive = persona.id === activePersonaId;
+                    const [pr, pg, pb] = PERSONA_MATRIX_CONFIG[persona.id].rgb;
+                    return (
+                      <button
+                        key={persona.id}
+                        type="button"
+                        onClick={() => handleSelectPersona(persona.id)}
+                        className={`min-h-[48px] w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                          isActive
+                            ? ''
+                            : 'bg-white/[0.03] border-white/[0.07] text-zinc-300 hover:bg-white/[0.06]'
+                        }`}
+                        style={
+                          isActive
+                            ? {
+                                backgroundColor: `rgba(${pr}, ${pg}, ${pb}, 0.16)`,
+                                borderColor: `rgba(${pr}, ${pg}, ${pb}, 0.48)`,
+                                boxShadow: `0 0 16px -6px rgba(${pr}, ${pg}, ${pb}, 0.5)`,
+                              }
+                            : undefined
+                        }
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <PersonaSigil
+                            personaId={persona.id}
+                            size={18}
+                            intensity={isActive ? 1 : 0.72}
+                            speed={isActive ? 0.95 : 0.75}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-white truncate">
+                              {persona.name}
+                            </div>
+                            <div className="text-[11px] text-zinc-400 truncate">
+                              {personaPreviewMeta[persona.id].tagline}
+                            </div>
+                          </div>
+                        </div>
+                        {isActive && (
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{
+                              backgroundColor: `rgb(${pr}, ${pg}, ${pb})`,
+                              boxShadow: `0 0 8px rgba(${pr}, ${pg}, ${pb}, 0.9)`,
+                            }}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="h-[276px] sm:h-[248px] lg:h-[282px] xl:h-[252px] overflow-y-auto pr-1 space-y-3.5 sm:space-y-4">
               {/* User Message */}
               <div className="flex justify-end">
                 <div className="flex items-start gap-2 sm:gap-2.5 max-w-[92%] sm:max-w-[85%] min-w-0 flex-row-reverse">
@@ -364,7 +452,7 @@ export function HeroChatPreview({
                 <div className="text-[11px] font-medium text-zinc-500">
                   Pick a topic
                 </div>
-                <div className="w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 sm:flex-wrap sm:overflow-visible">
+                <div className="w-full max-w-full min-w-0 flex flex-wrap items-center gap-1.5">
                   {promptScenarios.map((item, idx) => {
                     const active = idx === scenarioIndex;
                     return (
@@ -372,11 +460,20 @@ export function HeroChatPreview({
                         key={item.id}
                         type="button"
                         onClick={() => setScenarioIndex(idx)}
-                        className={`shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full text-xs sm:text-[11px] transition-colors border cursor-pointer ${
+                        className={`shrink-0 min-h-[34px] sm:min-h-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full text-xs sm:text-[11px] transition-colors border cursor-pointer ${
                           active
-                            ? 'bg-white/15 border-white/25 text-white'
+                            ? ''
                             : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.07]'
                         }`}
+                        style={
+                          active
+                            ? {
+                                backgroundColor: `rgba(${r}, ${g}, ${b}, 0.16)`,
+                                borderColor: `rgba(${r}, ${g}, ${b}, 0.42)`,
+                                color: '#ffffff',
+                              }
+                            : undefined
+                        }
                       >
                         {item.label}
                       </button>
@@ -387,7 +484,7 @@ export function HeroChatPreview({
 
               <Link
                 href={isAuthenticated ? '/chat' : '/login'}
-                className="group/composer min-w-0 flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/10 hover:border-white/20 px-3.5 py-2.5 transition-colors cursor-pointer"
+                className="group/composer min-w-0 min-h-[48px] flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/10 hover:border-white/20 px-3.5 py-2.5 transition-all active:scale-[0.99] cursor-pointer"
               >
                 <span className="min-w-0 flex-1 text-xs sm:text-sm text-zinc-400 group-hover/composer:text-zinc-200 truncate transition-colors">
                   Ask {activePersona.name}...
