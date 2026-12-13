@@ -84,7 +84,7 @@ Loaded via `next/font/google` in `src/app/layout.tsx`:
 ### Motion Guidelines
 - Keep animations fast and purposeful (`150ms–350ms`, `cubic-bezier(0.16, 1, 0.3, 1)`).
 - Theme transitions between personas use `transition-colors duration-500` to feel atmospheric without delaying clicks.
-- **Persona Thinking Indicator (`src/components/PersonaThinkingIndicator.tsx`)**: A compact dark obsidian pill housing a 7×7 glowing LED dot-matrix canvas with phosphor persistence and a shimmering persona-tinted status label (`.thinking-shimmer-text`). Each persona has a distinct procedural pattern, color glow, tempo, and label (`Judging`, `Locking in`, `Meditating`, `Investigating`, `Connecting dots`, `Typing`, `Pondering`).
+- **Persona Thinking & Avatar LED Matrix (`src/components/PersonaDotMatrix.tsx`, `src/components/PersonaAvatar.tsx`, `src/components/PersonaThinkingIndicator.tsx`)**: All persona avatars, inline sigils, and thinking pills share a unified animated 5×5 / 7×7 glowing LED dot-matrix visual language with phosphor persistence, driven by a shared singleton animation loop with viewport culling and `prefers-reduced-motion` support. Each persona has a distinct procedural pattern, color glow, tempo, and shimmering thinking label (`Judging`, `Locking in`, `Meditating`, `Investigating`, `Connecting dots`, `Typing`, `Pondering`).
 - Respect `prefers-reduced-motion` when adding decorative pulse or float animations.
 
 ---

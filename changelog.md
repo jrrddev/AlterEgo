@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.6-beta 12-13-2026
+### Design Improvements
+Animated Dot-Matrix Persona Icons
+- Replaced every static persona avatar and switcher icon with a live, glowing animated dot-matrix badge
+- Gave each personality its own distinct animated LED pattern across the homepage cards, chat sidebar, message bubbles, and mobile switcher
+
 ## v1.3.5-beta 12-13-2026
 ### Design Improvements
 Custom Persona Thinking Animations

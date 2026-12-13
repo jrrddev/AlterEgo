@@ -98,8 +98,9 @@ export function HeroChatPreview({
             >
               <PersonaSigil
                 personaId={persona.id}
-                size={14}
-                style={{ color: isActive ? persona.primaryColor : undefined }}
+                size={16}
+                intensity={isActive ? 1 : 0.68}
+                speed={isActive ? 0.95 : 0.7}
               />
               <span>{persona.name}</span>
             </button>
