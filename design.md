@@ -117,3 +117,4 @@ Before merging UI changes or adding new features:
    - Verify mobile (`375px`), tablet (`768px`), and desktop (`1280px+`) layouts—especially sticky navbars, Bento grids, and the interactive chat preview.
 6. **Pre-Ship Verification**:
    - Run `npm run lint` and `npm run build` after final edits to catch TypeScript, ESLint, or Next.js prerendering issues.
+7. **Update `changelog.md`**: Log every user-facing change at the top of `changelog.md` using simple, non-technical language (avoid file paths, code jargon, or AI model names).

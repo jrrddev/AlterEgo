@@ -5,6 +5,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { User } from 'lucide-react';
 import { Persona } from '@/lib/personas';
+import { PersonaAvatar } from '@/components/PersonaAvatar';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -38,14 +39,19 @@ export function MessageBubble({ message, currentPersona }: MessageBubbleProps) {
         isUser ? "flex-row-reverse" : "flex-row"
       )}>
         {/* Avatar */}
-        <div className={cn(
-          "flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full shadow-lg border",
-          isUser
-            ? "bg-primary-600/20 border-primary-500/30 text-primary-400"
-            : "bg-surface border-primary-500/30 shadow-[0_0_15px_var(--color-primary-500)] text-2xl shadow-primary-500/20"
-        )}>
-          {isUser ? <User size={20} /> : currentPersona.avatar}
-        </div>
+        {isUser ? (
+          <div className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full shadow-lg border bg-primary-600/20 border-primary-500/30 text-primary-400">
+            <User size={20} />
+          </div>
+        ) : (
+          <PersonaAvatar
+            persona={currentPersona}
+            size="md"
+            shape="circle"
+            variant="surface"
+            className="shadow-lg"
+          />
+        )}
 
         {/* Message Content */}
         <div className={cn(

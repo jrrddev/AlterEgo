@@ -8,6 +8,7 @@ import {
   PersonaId,
 } from '@/lib/personas';
 import { promptScenarios } from './personaShowcaseData';
+import { PersonaAvatar, PersonaSigil } from '@/components/PersonaAvatar';
 import {
   ArrowUpRight,
   Send,
@@ -45,16 +46,12 @@ export function HeroChatPreview({
       {/* Simulator Chrome Header */}
       <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 bg-white/[0.02]">
         <div className="flex items-center gap-2.5">
-          <div
-            className="w-8 h-8 rounded-full flex items-center justify-center text-base border transition-all duration-500"
-            style={{
-              backgroundColor: `${activePersona.primaryColor}20`,
-              borderColor: `${activePersona.primaryColor}55`,
-              boxShadow: `0 0 18px ${activePersona.primaryColor}33`,
-            }}
-          >
-            {activePersona.avatar}
-          </div>
+          <PersonaAvatar
+            persona={activePersona}
+            size="sm"
+            shape="circle"
+            variant="tinted"
+          />
           <span className="text-sm font-semibold text-white">
             {activePersona.name}
           </span>
@@ -85,7 +82,11 @@ export function HeroChatPreview({
                     }
               }
             >
-              <span>{persona.avatar}</span>
+              <PersonaSigil
+                personaId={persona.id}
+                size={14}
+                style={{ color: isActive ? persona.primaryColor : undefined }}
+              />
               <span>{persona.name}</span>
             </button>
           );
@@ -126,16 +127,12 @@ export function HeroChatPreview({
             className="flex justify-start animate-slide-up"
           >
             <div className="flex items-start gap-2.5 max-w-[92%]">
-              <div
-                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-sm border transition-all duration-500"
-                style={{
-                  backgroundColor: 'rgba(24,24,27,0.9)',
-                  borderColor: `${activePersona.primaryColor}55`,
-                  boxShadow: `0 0 14px ${activePersona.primaryColor}30`,
-                }}
-              >
-                {activePersona.avatar}
-              </div>
+              <PersonaAvatar
+                persona={activePersona}
+                size="xs"
+                shape="circle"
+                variant="surface"
+              />
               <div className="space-y-1">
                 <div className="flex items-center gap-2 px-0.5">
                   <span className="text-[11px] font-medium text-zinc-400">

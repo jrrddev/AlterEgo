@@ -11,6 +11,7 @@ import { speechService } from "@/lib/speech";
 import { logout } from "@/app/actions";
 import { LogOut, Bug, Menu, X, History } from "lucide-react";
 import { GithubIcon } from "@/components/GithubIcon";
+import { PersonaAvatar, PersonaSigil } from "@/components/PersonaAvatar";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -285,10 +286,15 @@ export default function ChatClientUI({
               <Menu size={24} />
             </button>
             <div className="relative shadow-sm rounded-full">
+              <PersonaSigil
+                personaId={selectedPersona.id}
+                size={14}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-primary-400 z-10"
+              />
               <select 
                 value={selectedPersona.id}
                 onChange={(e) => handleSelectPersona(e.target.value as PersonaId)}
-                className="bg-gradient-to-r from-primary-500/10 to-primary-600/10 border border-primary-500/30 text-primary-400 rounded-full py-2 pl-4 pr-9 text-xs font-bold outline-none appearance-none backdrop-blur-md focus:ring-2 focus:ring-primary-500/50 transition-all cursor-pointer"
+                className="bg-gradient-to-r from-primary-500/10 to-primary-600/10 border border-primary-500/30 text-primary-400 rounded-full py-2 pl-9 pr-9 text-xs font-bold outline-none appearance-none backdrop-blur-md focus:ring-2 focus:ring-primary-500/50 transition-all cursor-pointer"
                 style={{
                   backgroundImage: `url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23999%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E")`,
                   backgroundRepeat: "no-repeat",
@@ -297,7 +303,7 @@ export default function ChatClientUI({
                 }}
               >
                 {personaList.map(p => (
-                  <option key={p.id} value={p.id} className="bg-background text-white">{p.name} {p.avatar}</option>
+                  <option key={p.id} value={p.id} className="bg-background text-white">{p.name}</option>
                 ))}
               </select>
             </div>
@@ -331,7 +337,13 @@ export default function ChatClientUI({
           <div className="max-w-3xl mx-auto flex flex-col justify-end min-h-full">
             {messages.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-center text-white/40 animate-fade-in my-auto">
-                <div className="text-6xl mb-4 opacity-50">{selectedPersona.avatar}</div>
+                <PersonaAvatar
+                  persona={selectedPersona}
+                  size="xl"
+                  shape="rounded"
+                  variant="tinted"
+                  className="mb-5"
+                />
                 <h3 className="text-xl font-medium text-white/70 mb-2">
                   Say hi to your {selectedPersona.name}
                 </h3>

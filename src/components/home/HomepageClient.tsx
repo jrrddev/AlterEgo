@@ -9,6 +9,7 @@ import { HomeNavbar } from './HomeNavbar';
 import { HeroChatPreview } from './HeroChatPreview';
 import { personaPreviewMeta } from './personaShowcaseData';
 import { GithubIcon } from '@/components/GithubIcon';
+import { PersonaAvatar } from '@/components/PersonaAvatar';
 import {
   ArrowRight,
   AudioWaveform,
@@ -193,15 +194,13 @@ export function HomepageClient({
                   }
                 >
                   <div className="space-y-3">
-                    <div
-                      className="w-11 h-11 rounded-xl flex items-center justify-center text-2xl border transition-transform duration-300 group-hover:scale-105"
-                      style={{
-                        backgroundColor: `${persona.primaryColor}1a`,
-                        borderColor: `${persona.primaryColor}44`,
-                      }}
-                    >
-                      {persona.avatar}
-                    </div>
+                    <PersonaAvatar
+                      persona={persona}
+                      size="lg"
+                      shape="rounded"
+                      variant="tinted"
+                      className="group-hover:scale-105"
+                    />
 
                     <div>
                       <h3 className="text-base font-semibold text-white">

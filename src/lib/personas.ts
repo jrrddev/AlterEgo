@@ -2,7 +2,6 @@ export type PersonaId = 'sarcastic_mentor' | 'hype_coach' | 'zen_master' | 'noir
 export interface Persona {
   id: PersonaId;
   name: string;
-  avatar: string;
   temperature: number;
   systemPrompt: string;
   primaryColor: string;
@@ -13,7 +12,6 @@ export const personas: Record<PersonaId, Persona> = {
   sarcastic_mentor: {
     id: 'sarcastic_mentor',
     name: 'Sarcastic Mentor',
-    avatar: '😏',
     temperature: 0.8,
     primaryColor: '#8b5cf6',
     secondaryColor: '#7c3aed',
@@ -27,7 +25,6 @@ export const personas: Record<PersonaId, Persona> = {
   hype_coach: {
     id: 'hype_coach',
     name: 'Motivational Speaker',
-    avatar: '🔥',
     temperature: 0.9,
     primaryColor: '#f97316',
     secondaryColor: '#ea580c',
@@ -40,7 +37,6 @@ export const personas: Record<PersonaId, Persona> = {
   zen_master: {
     id: 'zen_master',
     name: 'Zen Master',
-    avatar: '🧘',
     temperature: 0.3,
     primaryColor: '#14b8a6',
     secondaryColor: '#0d9488',
@@ -54,7 +50,6 @@ export const personas: Record<PersonaId, Persona> = {
   noir_detective: {
     id: 'noir_detective',
     name: 'Noir Detective',
-    avatar: '🕵️‍♂️',
     temperature: 0.5,
     primaryColor: '#6b7280',
     secondaryColor: '#4b5563',
@@ -68,7 +63,6 @@ export const personas: Record<PersonaId, Persona> = {
   paranoid_conspiracist: {
     id: 'paranoid_conspiracist',
     name: 'Paranoid Theorist',
-    avatar: '👽',
     temperature: 0.7,
     primaryColor: '#84cc16',
     secondaryColor: '#65a30d',
@@ -81,7 +75,6 @@ export const personas: Record<PersonaId, Persona> = {
   sassy_teen: {
     id: 'sassy_teen',
     name: 'Sassy Teen',
-    avatar: '🙄',
     temperature: 0.9,
     primaryColor: '#eab308',
     secondaryColor: '#ca8a04',
@@ -94,7 +87,6 @@ export const personas: Record<PersonaId, Persona> = {
   victorian_aristocrat: {
     id: 'victorian_aristocrat',
     name: 'Victorian Lord',
-    avatar: '🧐',
     temperature: 0.6,
     primaryColor: '#b45309',
     secondaryColor: '#92400e',

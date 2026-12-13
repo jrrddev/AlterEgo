@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.3.2-beta 12-13-2026
+### Design Improvements
+Custom Minimalist Persona Avatars
+- Replaced emoji persona avatars with custom minimalist line-art icons across the homepage and chat workspace
+- Unified persona profile badges with matching theme accents and subtle glows
+- Cleaned up the mobile persona switcher with a matching active icon
+
+## v1.3.1-beta 12-13-2026
+### Design Improvements
+Cleaner & Simpler Homepage
+- Simplified the top navigation bar for a cleaner look
+- Decluttered the homepage chat preview by removing extra badges and controls
+- Streamlined persona cards, feature descriptions, and the "How It Works" guide so they are easier to read
+
 ## v1.3-beta 12-13-2026
 ### New Features & Design
 Modern AI Homepage & Design System
