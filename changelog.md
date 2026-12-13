@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.11-beta 12-13-2026
+### Design Improvements
+Cleaner Homepage Preview Sidebar
+- Moved the persona switcher to a clean left sidebar in the homepage preview so you can see and pick any of the seven personalities at a glance
+- Simplified the sample prompt section to "Pick a topic" and removed the sparkle icon next to it
+
 ## v1.3.10-beta 12-13-2026
 ### Design Improvements
 New Glowing Dot-Matrix Logo
