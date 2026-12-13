@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.14-beta 12-13-2026
+### Updates
+Clickable Homepage Preview Input
+- Clicking anywhere on the homepage chat preview input bar now takes you directly to sign in or open your chat workspace
+
 ## v1.3.13-beta 12-13-2026
 ### Design Improvements
 Simpler Homepage Preview Input

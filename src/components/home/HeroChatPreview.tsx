@@ -385,13 +385,15 @@ export function HeroChatPreview({
                 </div>
               </div>
 
-              <div className="min-w-0 flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5">
-                <span className="min-w-0 flex-1 text-xs sm:text-sm text-zinc-400 truncate">
+              <Link
+                href={isAuthenticated ? '/chat' : '/login'}
+                className="group/composer min-w-0 flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/10 hover:border-white/20 px-3.5 py-2.5 transition-colors cursor-pointer"
+              >
+                <span className="min-w-0 flex-1 text-xs sm:text-sm text-zinc-400 group-hover/composer:text-zinc-200 truncate transition-colors">
                   Ask {activePersona.name}...
                 </span>
-                <Link
-                  href={isAuthenticated ? '/chat' : '/login'}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold text-white transition-all shadow-md hover:brightness-110"
+                <span
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold text-white transition-all shadow-md group-hover/composer:brightness-110"
                   style={{
                     backgroundColor: activePersona.secondaryColor,
                   }}
@@ -402,8 +404,8 @@ export function HeroChatPreview({
                   ) : (
                     <Send size={13} />
                   )}
-                </Link>
-              </div>
+                </span>
+              </Link>
             </div>
           </div>
         </div>
