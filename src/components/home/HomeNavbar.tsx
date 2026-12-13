@@ -17,7 +17,7 @@ export function HomeNavbar({ isAuthenticated, userRole }: HomeNavbarProps) {
   const navLinks = [
     { href: '#personas', label: 'Personas' },
     { href: '#features', label: 'Features' },
-    { href: '#workflow', label: 'Workflow' },
+    { href: '#workflow', label: 'How It Works' },
   ];
 
   return (

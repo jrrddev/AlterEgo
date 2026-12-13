@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.3-beta 12-13-2026
+### Updates
+Simpler Homepage Wording
+- Simplified homepage text and feature descriptions so they are easier to read
+- Removed em dashes across homepage copy and sample replies
+- Kept server descriptions general without mentioning specific AI models
+
 ## v1.3.2-beta 12-13-2026
 ### Design Improvements
 Custom Minimalist Persona Avatars

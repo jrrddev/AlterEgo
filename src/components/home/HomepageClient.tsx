@@ -89,9 +89,9 @@ export function HomepageClient({
                 </h1>
 
                 <p className="text-base sm:text-lg text-zinc-400 leading-relaxed max-w-xl">
-                  Swap between seven distinct AI minds in a single click. The
-                  interface theme, tone, and spoken voice adapt around every
-                  persona—backed by multi-server failover.
+                  Switch between seven unique AI personalities in one click.
+                  The colors, tone, and voice change to match each one, with
+                  backup servers to keep chats running smoothly.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -127,13 +127,13 @@ export function HomepageClient({
                     <div className="text-lg font-bold text-white font-mono">
                       {modelList.length}x
                     </div>
-                    <div className="text-xs text-zinc-500">Model Servers</div>
+                    <div className="text-xs text-zinc-500">Chat Servers</div>
                   </div>
                   <div>
                     <div className="text-lg font-bold text-white font-mono">
-                      TTS
+                      Voice
                     </div>
-                    <div className="text-xs text-zinc-500">Voice Output</div>
+                    <div className="text-xs text-zinc-500">Spoken Replies</div>
                   </div>
                 </div>
               </div>
@@ -158,15 +158,14 @@ export function HomepageClient({
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
             <div className="space-y-2 max-w-2xl">
               <div className="text-xs font-mono uppercase tracking-widest text-zinc-400">
-                Persona Matrix
+                Meet the Personas
               </div>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                Seven distinct minds. Click any to shift the atmosphere.
+                Seven unique personalities. Click one to change the vibe.
               </h2>
             </div>
             <p className="text-sm text-zinc-400 max-w-sm">
-              Each persona pairs a custom system prompt with tuned temperature,
-              color palette, and voice modulation.
+              Each persona has its own style, color theme, and voice.
             </p>
           </div>
 
@@ -226,16 +225,16 @@ export function HomepageClient({
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-white">
-                    Launch Full Workspace
+                    Open Full Chat
                   </h3>
                   <p className="text-xs sm:text-sm text-zinc-400 mt-1 leading-relaxed">
-                    Chat with persistent per-persona history, voice synthesis,
-                    and instant server switching.
+                    Enjoy saved chat history for each persona, spoken replies,
+                    and easy server switching.
                   </p>
                 </div>
               </div>
               <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-semibold text-white/80 group-hover:text-white">
-                <span>{isAuthenticated ? 'Go to /chat' : 'Sign in to chat'}</span>
+                <span>{isAuthenticated ? 'Open Chat' : 'Sign in to chat'}</span>
                 <ArrowRight
                   size={14}
                   className="group-hover:translate-x-0.5 transition-transform"
@@ -253,10 +252,10 @@ export function HomepageClient({
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-24">
             <div className="max-w-2xl space-y-2 mb-12">
               <div className="text-xs font-mono uppercase tracking-widest text-zinc-400">
-                Core Capabilities
+                Features
               </div>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                Engineered for expressive, resilient AI conversations.
+                Built for fun, reliable AI chats.
               </h2>
             </div>
 
@@ -267,11 +266,11 @@ export function HomepageClient({
                   <Palette size={20} />
                 </div>
                 <h3 className="text-xl font-semibold text-white">
-                  Dynamic Persona Theming
+                  Matching Color Themes
                 </h3>
                 <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
-                  Each persona shifts the workspace colors in real time, giving
-                  every conversation its own look and mood without reloading.
+                  Each persona changes the app&apos;s colors right away, giving
+                  every chat its own look and mood.
                 </p>
               </div>
 
@@ -281,11 +280,11 @@ export function HomepageClient({
                   <AudioWaveform size={20} />
                 </div>
                 <h3 className="text-xl font-semibold text-white">
-                  Modulated Voice Output
+                  Spoken Voice Replies
                 </h3>
                 <p className="text-sm text-zinc-400 leading-relaxed">
-                  Replies can be spoken aloud with voice pitch and speed matched
-                  to each persona, with one-click mute anytime.
+                  Hear replies read aloud with a voice speed and tone that fits
+                  each persona, and mute anytime in one click.
                 </p>
               </div>
 
@@ -295,7 +294,7 @@ export function HomepageClient({
                   <Server size={20} />
                 </div>
                 <h3 className="text-xl font-semibold text-white">
-                  Multi-Server Redundancy
+                  Reliable Backup Servers
                 </h3>
                 <p className="text-sm text-zinc-400 leading-relaxed">
                   Switch between servers in one click whenever one slows down or
@@ -309,12 +308,11 @@ export function HomepageClient({
                   <ShieldCheck size={20} />
                 </div>
                 <h3 className="text-xl font-semibold text-white">
-                  Scoped History & Quota Guardrails
+                  Separate History &amp; Safe Limits
                 </h3>
                 <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
-                  Each persona keeps its own separate chat history with
-                  one-click clearing, secure sessions, and built-in usage
-                  limits.
+                  Each persona keeps its own chat history that you can clear in
+                  one click, with secure sign-in and fair daily limits.
                 </p>
               </div>
             </div>
@@ -331,7 +329,7 @@ export function HomepageClient({
               How It Works
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Built for fast, focused sessions on desktop and mobile.
+              Easy to use on desktop and mobile.
             </h2>
           </div>
 
@@ -341,13 +339,13 @@ export function HomepageClient({
                 step: '01',
                 icon: Layers,
                 title: 'Pick your AlterEgo',
-                desc: 'Choose a persona that fits your mood—mentor, hype coach, zen guide, and more.',
+                desc: 'Choose a persona that fits your mood, like a mentor, hype coach, or zen guide.',
               },
               {
                 step: '02',
                 icon: Cpu,
                 title: 'Choose a server',
-                desc: 'Send messages on your preferred server with chat history kept separate per persona.',
+                desc: 'Pick a server and start chatting. Each persona saves its own chat history.',
               },
               {
                 step: '03',
@@ -394,12 +392,12 @@ export function HomepageClient({
           >
             <div className="max-w-2xl space-y-4 relative z-10">
               <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
-                Ready to step out of generic AI chat?
+                Ready to try a different kind of AI chat?
               </h2>
               <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
-                Sign in with your AlterEgo account to unlock persistent chats,
-                voice synthesis, and dual-server routing—or reach out to the
-                developer for a test account.
+                Sign in with your AlterEgo account for saved chats, voice
+                replies, and backup servers, or ask the developer for a test
+                account.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
@@ -407,7 +405,7 @@ export function HomepageClient({
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white transition-all shadow-lg hover:brightness-110"
                   style={{ backgroundColor: activePersona.secondaryColor }}
                 >
-                  {isAuthenticated ? 'Enter Chat Workspace' : 'Sign In Now'}
+                  {isAuthenticated ? 'Open Chat' : 'Sign In Now'}
                   <ArrowRight size={16} />
                 </Link>
                 <a

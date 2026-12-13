@@ -174,7 +174,7 @@ export function HeroChatPreview({
 
           <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5">
             <span className="text-xs sm:text-sm text-zinc-400 truncate">
-              Message {activePersona.name} in full workspace...
+              Chat with {activePersona.name} in the full app...
             </span>
             <Link
               href={isAuthenticated ? '/chat' : '/login'}

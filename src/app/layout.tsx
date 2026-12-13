@@ -13,9 +13,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AlterEgo AI — Adaptive Multi-Persona AI Chat",
+  title: "AlterEgo AI | Chat with 7 Distinct AI Personas",
   description:
-    "Defy typical AI conversations with adaptive personalities, dynamic UI theming, modulated voice output, and multi-server AI redundancy.",
+    "Chat with seven unique AI personalities, matching color themes, spoken voice replies, and reliable backup servers.",
   icons: {
     icon: "/AlterEgoLogo.webp",
   },
