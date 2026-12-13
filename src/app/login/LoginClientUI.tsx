@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -16,18 +16,12 @@ import {
 } from 'lucide-react';
 import { login } from '@/app/actions';
 import { GithubIcon } from '@/components/GithubIcon';
-import { PersonaAvatar } from '@/components/PersonaAvatar';
-import { personas, personaList, type PersonaId } from '@/lib/personas';
 
 export function LoginClientUI() {
-  const [activePersonaId, setActivePersonaId] =
-    useState<PersonaId>('sarcastic_mentor');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
-
-  const activePersona = personas[activePersonaId];
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -48,30 +42,7 @@ export function LoginClientUI() {
   };
 
   return (
-    <div
-      className="min-h-screen flex flex-col bg-background text-foreground relative overflow-x-hidden transition-colors duration-700"
-      style={
-        {
-          '--color-primary-500': activePersona.primaryColor,
-          '--color-primary-600': activePersona.secondaryColor,
-        } as CSSProperties
-      }
-    >
-      {/* Dynamic Ambient Aura */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 overflow-hidden z-0"
-      >
-        <div
-          className="absolute -top-40 left-1/2 -translate-x-1/2 w-[780px] h-[500px] rounded-full blur-[140px] opacity-20 transition-colors duration-700"
-          style={{ backgroundColor: activePersona.primaryColor }}
-        />
-        <div
-          className="absolute bottom-[-120px] -right-32 w-[440px] h-[440px] rounded-full blur-[150px] opacity-10 transition-colors duration-700"
-          style={{ backgroundColor: activePersona.secondaryColor }}
-        />
-      </div>
-
+    <div className="min-h-screen flex flex-col bg-background text-foreground relative overflow-x-hidden">
       {/* Subtle Dot Grid */}
       <div
         aria-hidden="true"
@@ -82,7 +53,7 @@ export function LoginClientUI() {
       <header className="sticky top-0 z-30 border-b border-white/10 bg-background/75 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3 group shrink-0">
-            <div className="w-9 h-9 rounded-xl overflow-hidden ring-1 ring-white/15 group-hover:ring-[var(--color-primary-500)] transition-all shadow-lg">
+            <div className="w-9 h-9 rounded-xl overflow-hidden ring-1 ring-white/15 group-hover:ring-primary-500/60 transition-all shadow-lg">
               <Image
                 src="/AlterEgoLogo.webp"
                 alt="AlterEgo Logo"
@@ -125,12 +96,7 @@ export function LoginClientUI() {
           <div className="glass-panel rounded-2xl p-7 sm:p-8 w-full animate-slide-up shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
             {/* Header Block */}
             <div className="flex flex-col items-center text-center mb-7">
-              <div
-                className="w-12 h-12 rounded-xl overflow-hidden ring-1 ring-white/15 mb-4 transition-shadow duration-500"
-                style={{
-                  boxShadow: `0 0 28px -4px ${activePersona.primaryColor}66`,
-                }}
-              >
+              <div className="w-12 h-12 rounded-xl overflow-hidden ring-1 ring-white/15 mb-4 shadow-lg">
                 <Image
                   src="/AlterEgoLogo.webp"
                   alt="AlterEgo Logo"
@@ -170,7 +136,7 @@ export function LoginClientUI() {
                     autoComplete="username"
                     required
                     placeholder="Enter your username"
-                    className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-[var(--color-primary-500)] focus:ring-2 focus:ring-[var(--color-primary-500)]/20 transition-all"
+                    className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all"
                   />
                 </div>
               </div>
@@ -195,7 +161,7 @@ export function LoginClientUI() {
                     autoComplete="current-password"
                     required
                     placeholder="Enter your password"
-                    className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-10 pr-11 py-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-[var(--color-primary-500)] focus:ring-2 focus:ring-[var(--color-primary-500)]/20 transition-all"
+                    className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-10 pr-11 py-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all"
                   />
                   <button
                     type="button"
@@ -221,11 +187,7 @@ export function LoginClientUI() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-all duration-300 hover:brightness-110 disabled:opacity-50 cursor-pointer mt-2"
-                style={{
-                  backgroundColor: activePersona.secondaryColor,
-                  boxShadow: `0 10px 30px -8px ${activePersona.primaryColor}66`,
-                }}
+                className="w-full py-3 rounded-xl text-sm font-semibold text-white bg-primary-600 hover:bg-primary-500 inline-flex items-center justify-center gap-2 transition-all duration-300 disabled:opacity-50 cursor-pointer mt-2"
               >
                 {isLoading ? (
                   <>
@@ -240,47 +202,6 @@ export function LoginClientUI() {
                 )}
               </button>
             </form>
-
-            {/* Interactive Persona Vibe Strip */}
-            <div className="border-t border-white/10 pt-5 mt-6">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="text-xs text-zinc-400">Preview a vibe</span>
-                <span
-                  className="font-mono text-xs transition-colors duration-300 truncate"
-                  style={{ color: activePersona.primaryColor }}
-                >
-                  {activePersona.name}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-1.5">
-                {personaList.map((persona) => {
-                  const isSelected = persona.id === activePersonaId;
-                  return (
-                    <button
-                      key={persona.id}
-                      type="button"
-                      onClick={() => setActivePersonaId(persona.id)}
-                      aria-label={persona.name}
-                      aria-pressed={isSelected}
-                      title={persona.name}
-                      className={`rounded-xl p-0.5 transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
-                        isSelected
-                          ? 'scale-105'
-                          : 'opacity-75 hover:opacity-100 hover:scale-105'
-                      }`}
-                    >
-                      <PersonaAvatar
-                        persona={persona}
-                        size="sm"
-                        shape="rounded"
-                        variant={isSelected ? 'tinted' : 'subtle'}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           </div>
 
           {/* Support Footer */}
