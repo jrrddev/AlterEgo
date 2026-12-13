@@ -56,11 +56,11 @@ function SpotlightPanel({
     <div
       onPointerMove={spotlight.onPointerMove}
       onPointerLeave={spotlight.onPointerLeave}
-      className={`group relative overflow-hidden ${className}`}
+      className={`group relative overflow-hidden min-w-0 ${className}`}
       style={style}
     >
       <PixelCardOverlay rgb={rgb} active={active} />
-      <div className="relative z-10 h-full">{children}</div>
+      <div className="relative z-10 h-full min-w-0">{children}</div>
     </div>
   );
 }
@@ -90,7 +90,7 @@ function PersonaMatrixCard({
       onPointerMove={spotlight.onPointerMove}
       onPointerLeave={spotlight.onPointerLeave}
       onClick={() => onSelect(persona.id)}
-      className="group text-left p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border transition-all duration-300 flex flex-col justify-between gap-3 sm:gap-5 cursor-pointer relative overflow-hidden pixel-panel"
+      className="group min-w-0 w-full text-left p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border transition-all duration-300 flex flex-col justify-between gap-3 sm:gap-5 cursor-pointer relative overflow-hidden pixel-panel"
       style={
         isSelected
           ? {
@@ -205,7 +205,7 @@ export function HomepageClient({
   return (
     <div
       data-pixel-cursor={cursorActive ? 'active' : undefined}
-      className="pixel-cursor-scope min-h-screen flex flex-col bg-background text-foreground relative overflow-x-hidden transition-colors duration-700"
+      className="pixel-cursor-scope min-h-screen flex flex-col bg-background text-foreground relative overflow-x-clip w-full max-w-full transition-colors duration-700"
       style={
         {
           '--color-primary-500': activePersona.primaryColor,
@@ -240,13 +240,13 @@ export function HomepageClient({
         activePersonaId={activePersonaId}
       />
 
-      <main className="relative z-10 flex-1">
+      <main className="relative z-10 flex-1 min-w-0 w-full">
         {/* HERO SECTION */}
         <section className="relative border-b border-white/5">
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-12 sm:pb-16 md:pt-20 md:pb-28">
-            <div className="grid lg:grid-cols-12 gap-8 sm:gap-10 items-center">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 items-center">
               {/* Left Editorial Copy */}
-              <div className="lg:col-span-5 space-y-4 sm:space-y-6">
+              <div className="lg:col-span-5 min-w-0 space-y-4 sm:space-y-6">
                 <div
                   className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-black/60 backdrop-blur-md text-xs text-zinc-300 transition-colors duration-500"
                   style={{ borderColor: `rgba(${r}, ${g}, ${b}, 0.3)` }}
@@ -263,7 +263,7 @@ export function HomepageClient({
                   </span>
                 </div>
 
-                <h1 className="text-[2rem] leading-[1.1] sm:text-5xl lg:text-[3.35rem] sm:leading-[1.07] font-bold tracking-tight text-white">
+                <h1 className="text-[1.875rem] min-[375px]:text-[2.05rem] leading-[1.12] sm:text-5xl lg:text-[3.35rem] sm:leading-[1.07] font-bold tracking-tight text-white break-words">
                   AI conversations with{' '}
                   <span
                     className="font-pixel-dots inline bg-clip-text text-transparent transition-all duration-500"
@@ -320,7 +320,7 @@ export function HomepageClient({
 
                 {/* Pixel Telemetry Strip */}
                 <div className="pt-4 grid grid-cols-3 gap-2 sm:gap-3 border-t border-white/10 sm:max-w-md">
-                  <div>
+                  <div className="min-w-0">
                     <div
                       className="font-pixel-dots text-xl sm:text-2xl font-bold text-white transition-colors"
                       style={{ textShadow: `0 0 18px rgba(${r}, ${g}, ${b}, 0.45)` }}
@@ -331,7 +331,7 @@ export function HomepageClient({
                       AI Personas
                     </div>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="font-pixel-dots text-xl sm:text-2xl font-bold text-white">
                       0{modelList.length}x
                     </div>
@@ -339,7 +339,7 @@ export function HomepageClient({
                       Chat Servers
                     </div>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="font-pixel-dots text-xl sm:text-2xl font-bold text-white">
                       TTS
                     </div>
@@ -351,7 +351,7 @@ export function HomepageClient({
               </div>
 
               {/* Right Interactive Simulator */}
-              <div className="lg:col-span-7">
+              <div className="lg:col-span-7 min-w-0 w-full">
                 <HeroChatPreview
                   activePersonaId={activePersonaId}
                   onSelectPersona={setActivePersonaId}
@@ -406,7 +406,7 @@ export function HomepageClient({
               href={isAuthenticated ? '/chat' : '/login'}
               onPointerMove={openChatSpotlight.onPointerMove}
               onPointerLeave={openChatSpotlight.onPointerLeave}
-              className="group relative overflow-hidden p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border border-dashed border-white/15 bg-black/50 hover:bg-white/[0.04] hover:border-white/30 transition-all duration-300 flex flex-col justify-between gap-3 sm:gap-4"
+              className="group min-w-0 w-full relative overflow-hidden p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border border-dashed border-white/15 bg-black/50 hover:bg-white/[0.04] hover:border-white/30 transition-all duration-300 flex flex-col justify-between gap-3 sm:gap-4"
             >
               <PixelCardOverlay rgb={activeRgb} />
 
@@ -657,7 +657,7 @@ export function HomepageClient({
                     </p>
                   </div>
 
-                  <div className="w-full md:w-auto md:min-w-[215px] shrink-0 rounded-2xl bg-black/60 border border-white/10 p-4 flex flex-col items-start gap-2.5">
+                  <div className="w-full md:w-auto md:min-w-[215px] max-w-full overflow-hidden shrink-0 rounded-2xl bg-black/60 border border-white/10 p-4 flex flex-col items-start gap-2.5">
                     <span className="font-pixel-dots text-[10px] uppercase tracking-widest text-zinc-400">
                       Live Thinking Preview
                     </span>
@@ -689,7 +689,7 @@ export function HomepageClient({
             </h2>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-3.5 sm:gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-5">
             {[
               {
                 step: '01',

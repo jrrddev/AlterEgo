@@ -116,7 +116,7 @@ export function HeroChatPreview({
     <div
       onPointerMove={spotlight.onPointerMove}
       onPointerLeave={spotlight.onPointerLeave}
-      className="group relative rounded-2xl pixel-panel overflow-hidden transition-all duration-500"
+      className="group relative w-full max-w-full min-w-0 rounded-2xl pixel-panel overflow-hidden transition-all duration-500"
       style={{
         borderColor: `rgba(${r}, ${g}, ${b}, 0.28)`,
         boxShadow: `0 22px 60px -18px rgba(0, 0, 0, 0.8), 0 0 42px -18px rgba(${r}, ${g}, ${b}, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08)`,
@@ -133,8 +133,8 @@ export function HeroChatPreview({
       />
 
       {/* Console Header */}
-      <div className="relative z-10 flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-white/10 bg-white/[0.02]">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="relative z-10 min-w-0 flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-white/10 bg-white/[0.02]">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <PersonaAvatar
             persona={activePersona}
             size="sm"
@@ -187,10 +187,10 @@ export function HeroChatPreview({
       </div>
 
       {/* Persona Pill Switcher */}
-      <div className="relative z-10 border-b border-white/5 bg-black/30">
+      <div className="relative z-10 min-w-0 max-w-full overflow-hidden border-b border-white/5 bg-black/30">
         <div
           ref={personaStripRef}
-          className="px-3.5 sm:px-4 pr-8 sm:pr-4 py-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x"
+          className="w-full max-w-full px-3.5 sm:px-4 pr-8 sm:pr-4 py-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x"
         >
           {personaList.map((persona) => {
             const isActive = persona.id === activePersonaId;
@@ -236,11 +236,11 @@ export function HeroChatPreview({
       </div>
 
       {/* Chat Stream */}
-      <div className="relative z-10 p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 min-h-[225px] sm:min-h-[260px] flex flex-col justify-between bg-gradient-to-b from-transparent to-black/30">
+      <div className="relative z-10 min-w-0 p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 min-h-[225px] sm:min-h-[260px] flex flex-col justify-between bg-gradient-to-b from-transparent to-black/30">
         <div className="space-y-3.5 sm:space-y-4">
           {/* User Message */}
           <div className="flex justify-end">
-            <div className="flex items-start gap-2 sm:gap-2.5 max-w-[92%] sm:max-w-[85%] flex-row-reverse">
+            <div className="flex items-start gap-2 sm:gap-2.5 max-w-[92%] sm:max-w-[85%] min-w-0 flex-row-reverse">
               <div
                 className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 border transition-colors duration-500"
                 style={{
@@ -252,7 +252,7 @@ export function HeroChatPreview({
                 <User size={14} />
               </div>
               <div
-                className="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl rounded-tr-sm text-[13.5px] sm:text-sm text-zinc-100 border transition-colors duration-500"
+                className="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl rounded-tr-sm text-[13.5px] sm:text-sm text-zinc-100 border transition-colors duration-500 break-words"
                 style={{
                   backgroundColor: `rgba(${r}, ${g}, ${b}, 0.1)`,
                   borderColor: `rgba(${r}, ${g}, ${b}, 0.25)`,
@@ -265,14 +265,14 @@ export function HeroChatPreview({
 
           {/* Assistant Message */}
           <div className="flex justify-start">
-            <div className="flex items-start gap-2 sm:gap-2.5 max-w-[96%] sm:max-w-[92%]">
+            <div className="flex items-start gap-2 sm:gap-2.5 max-w-[96%] sm:max-w-[92%] min-w-0">
               <PersonaAvatar
                 persona={activePersona}
                 size="xs"
                 shape="circle"
                 variant="surface"
               />
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <div className="flex items-center gap-2 px-0.5">
                   <span className="text-[11px] font-medium text-zinc-400">
                     {activePersona.name}
@@ -283,7 +283,7 @@ export function HeroChatPreview({
                 ) : (
                   <div
                     key={currentKey}
-                    className="glass-panel px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl rounded-tl-sm text-[13.5px] sm:text-sm text-zinc-200 leading-relaxed animate-slide-up"
+                    className="glass-panel px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl rounded-tl-sm text-[13.5px] sm:text-sm text-zinc-200 leading-relaxed animate-slide-up break-words"
                   >
                     {replyText}
                   </div>
@@ -294,12 +294,12 @@ export function HeroChatPreview({
         </div>
 
         {/* Prompt Presets + Composer Action */}
-        <div className="pt-3 border-t border-white/10 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-1.5">
+        <div className="pt-3 border-t border-white/10 space-y-3 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-1.5 min-w-0">
             <span className="text-[11px] text-zinc-500 inline-flex items-center gap-1 mr-1 shrink-0">
               <Sparkles size={11} /> Try prompt:
             </span>
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 sm:contents">
+            <div className="w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 sm:contents">
               {promptScenarios.map((item, idx) => {
                 const active = idx === scenarioIndex;
                 return (
@@ -320,8 +320,8 @@ export function HeroChatPreview({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5">
-            <span className="text-xs sm:text-sm text-zinc-400 truncate">
+          <div className="min-w-0 flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5">
+            <span className="min-w-0 flex-1 text-xs sm:text-sm text-zinc-400 truncate">
               <span className="sm:hidden">Chat with {activePersona.name}...</span>
               <span className="hidden sm:inline">
                 Chat with {activePersona.name} in the full app...
