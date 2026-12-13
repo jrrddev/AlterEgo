@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.5-beta 12-13-2026
+### Design Improvements
+Custom Persona Thinking Animations
+- Added a glowing dot-matrix thinking pill to the chat screen with a unique animated pattern, color glow, and pace for every persona
+- Added matching shimmering thinking labels for each personality (like Judging, Meditating, Investigating, and Connecting dots)
+- Added a brief thinking animation preview when switching personas or prompts on the homepage
+
 ## v1.3.4-beta 12-13-2026
 ### Design Improvements
 Redesigned Login Page

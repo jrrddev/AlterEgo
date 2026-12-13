@@ -42,6 +42,44 @@
   }
 }
 
+@keyframes thinkingShimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0% 0;
+  }
+}
+
+.thinking-shimmer-text {
+  background-image: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.36) 0%,
+    rgba(255, 255, 255, 0.36) 36%,
+    var(--shimmer-tint, rgba(255, 255, 255, 0.78)) 46%,
+    #ffffff 50%,
+    var(--shimmer-tint, rgba(255, 255, 255, 0.78)) 54%,
+    rgba(255, 255, 255, 0.36) 64%,
+    rgba(255, 255, 255, 0.36) 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: thinkingShimmer var(--shimmer-duration, 2.1s) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinking-shimmer-text {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: rgba(255, 255, 255, 0.72);
+    color: rgba(255, 255, 255, 0.72);
+  }
+}
+
 :root {
   --background: #09090b;
   --foreground: #fafafa;

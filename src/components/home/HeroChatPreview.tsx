@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   personas,
@@ -9,6 +9,7 @@ import {
 } from '@/lib/personas';
 import { promptScenarios } from './personaShowcaseData';
 import { PersonaAvatar, PersonaSigil } from '@/components/PersonaAvatar';
+import { PersonaThinkingIndicator } from '@/components/PersonaThinkingIndicator';
 import {
   ArrowUpRight,
   Send,
@@ -28,6 +29,19 @@ export function HeroChatPreview({
   isAuthenticated,
 }: HeroChatPreviewProps) {
   const [scenarioIndex, setScenarioIndex] = useState(0);
+  const currentKey = `${activePersonaId}-${scenarioIndex}`;
+  const [revealedKey, setRevealedKey] = useState(currentKey);
+  const isThinking = revealedKey !== currentKey;
+
+  useEffect(() => {
+    if (revealedKey === currentKey) return;
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    const delay = prefersReducedMotion ? 0 : 950;
+    const timer = window.setTimeout(() => setRevealedKey(currentKey), delay);
+    return () => window.clearTimeout(timer);
+  }, [currentKey, revealedKey]);
 
   const activePersona = personas[activePersonaId];
   const scenario = promptScenarios[scenarioIndex];
@@ -122,10 +136,7 @@ export function HeroChatPreview({
           </div>
 
           {/* Assistant Message */}
-          <div
-            key={`${activePersonaId}-${scenario.id}`}
-            className="flex justify-start animate-slide-up"
-          >
+          <div className="flex justify-start">
             <div className="flex items-start gap-2.5 max-w-[92%]">
               <PersonaAvatar
                 persona={activePersona}
@@ -139,9 +150,16 @@ export function HeroChatPreview({
                     {activePersona.name}
                   </span>
                 </div>
-                <div className="glass-panel px-4 py-3 rounded-2xl rounded-tl-sm text-sm text-zinc-200 leading-relaxed">
-                  {replyText}
-                </div>
+                {isThinking ? (
+                  <PersonaThinkingIndicator persona={activePersona} size="sm" />
+                ) : (
+                  <div
+                    key={`${activePersonaId}-${scenario.id}`}
+                    className="glass-panel px-4 py-3 rounded-2xl rounded-tl-sm text-sm text-zinc-200 leading-relaxed animate-slide-up"
+                  >
+                    {replyText}
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -12,6 +12,7 @@ import { logout } from "@/app/actions";
 import { LogOut, Bug, Menu, X, History } from "lucide-react";
 import { GithubIcon } from "@/components/GithubIcon";
 import { PersonaAvatar, PersonaSigil } from "@/components/PersonaAvatar";
+import { PersonaThinkingIndicator } from "@/components/PersonaThinkingIndicator";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -53,7 +54,8 @@ export default function ChatClientUI({
     getPreferredServerDefault
   );
   const [messages, setMessages] = useState<Message[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [loadingPersonaId, setLoadingPersonaId] = useState<PersonaId | null>(null);
+  const isLoading = loadingPersonaId !== null;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -81,7 +83,7 @@ export default function ChatClientUI({
   // Scroll to bottom when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, loadingPersonaId]);
 
   const handleSelectPersona = (id: PersonaId) => {
     setSelectedPersona(personas[id]);
@@ -92,7 +94,7 @@ export default function ChatClientUI({
     const newUserMsg: Message = { id: Date.now().toString(), role: "user", content };
     const updatedMessages = [...messages, newUserMsg];
     setMessages(updatedMessages);
-    setIsLoading(true);
+    setLoadingPersonaId(selectedPersona.id);
 
     try {
       const response = await fetch("/api/chat", {
@@ -158,7 +160,7 @@ export default function ChatClientUI({
       };
       setMessages(prev => [...prev, errorMsg]);
     } finally {
-      setIsLoading(false);
+      setLoadingPersonaId(null);
     }
   };
 
@@ -361,6 +363,25 @@ export default function ChatClientUI({
                     currentPersona={selectedPersona}
                   />
                 ))}
+                {loadingPersonaId === selectedPersona.id && (
+                  <div className="flex w-full animate-slide-up mb-6 justify-start">
+                    <div className="flex max-w-[80%] gap-4 flex-row">
+                      <PersonaAvatar
+                        persona={selectedPersona}
+                        size="md"
+                        shape="circle"
+                        variant="surface"
+                        className="shadow-lg"
+                      />
+                      <div className="flex flex-col gap-1 items-start">
+                        <span className="text-xs text-white/40 px-1 font-medium">
+                          {selectedPersona.name}
+                        </span>
+                        <PersonaThinkingIndicator persona={selectedPersona} />
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div ref={messagesEndRef} />
               </div>
             )}
