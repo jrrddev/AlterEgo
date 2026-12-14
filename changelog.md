@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.19-beta 12-14-2026
+### Design Improvements
+Interactive Pixel Chat Background
+- Added a subtle pixel grid background to the chat area that reacts to your mouse and persona color
+- Added drifting pixel shapes, retro objects, and pixel emojis floating gently behind your conversation
+- Moving your mouse or clicking pushes and lights up nearby pixels and floating objects with a ripple effect
+
 ## v1.3.18-beta 12-14-2026
 ### Design Improvements
 Clearer Quota and History Labels

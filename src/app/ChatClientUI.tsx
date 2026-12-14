@@ -17,6 +17,7 @@ import {
 import { PersonaSelector } from '@/components/chat/PersonaSelector';
 import { MessageBubble, type Message } from '@/components/chat/MessageBubble';
 import { ChatInput } from '@/components/chat/ChatInput';
+import { ChatPixelBackdrop } from '@/components/chat/ChatPixelBackdrop';
 import { ModelSelector } from '@/components/chat/ModelSelector';
 import { AlterEgoLogo } from '@/components/AlterEgoLogo';
 import { PersonaAvatar, PersonaSigil } from '@/components/PersonaAvatar';
@@ -401,12 +402,6 @@ export default function ChatClientUI({
         } as CSSProperties
       }
     >
-      {/* Subtle Static Dot Grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-grid-pattern opacity-[0.22] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_80%)]"
-      />
-
       {/* Mobile Sidebar Backdrop */}
       {isSidebarOpen && (
         <div
@@ -554,9 +549,11 @@ export default function ChatClientUI({
       </aside>
 
       {/* Main Chat Column */}
-      <main className="flex-1 flex flex-col min-w-0 relative z-10">
+      <main className="flex-1 flex flex-col min-w-0 relative z-10 overflow-hidden">
+        <ChatPixelBackdrop rgb={[r, g, b]} personaId={selectedPersonaId} />
+
         {/* Unified Top Header */}
-        <header className="h-14 px-3 sm:px-5 border-b border-white/[0.08] bg-[#09090b]/85 backdrop-blur-md flex items-center justify-between gap-2 shrink-0 relative z-30">
+        <header className="h-14 px-3 sm:px-5 border-b border-white/[0.08] bg-[#09090b]/80 backdrop-blur-md flex items-center justify-between gap-2 shrink-0 relative z-30">
           {/* Left: Mobile Controls & Active Persona */}
           <div className="flex items-center gap-2 min-w-0">
             <button
@@ -719,7 +716,7 @@ export default function ChatClientUI({
         <div
           ref={scrollContainerRef}
           onScroll={handleViewportScroll}
-          className="flex-1 overflow-y-auto relative"
+          className="flex-1 overflow-y-auto relative z-10"
         >
           <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 min-h-full flex flex-col">
             {isHistoryLoading ? (
@@ -815,7 +812,7 @@ export default function ChatClientUI({
         </div>
 
         {/* Composer Area */}
-        <div className="shrink-0 px-3 sm:px-6 pb-3 sm:pb-5 pt-2 bg-gradient-to-t from-background via-background/95 to-transparent">
+        <div className="relative z-20 shrink-0 px-3 sm:px-6 pb-3 sm:pb-5 pt-2 bg-gradient-to-t from-background/90 via-background/75 to-transparent">
           <div className="max-w-3xl mx-auto flex flex-col gap-2.5">
             {savedMessageCount >= HISTORY_LIMIT && (
               <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-red-950/30 border border-red-500/25 text-xs text-red-300">
