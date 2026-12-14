@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.21-beta 12-14-2026
+### Design Improvements
+Neon LED Arcade Screen Upgrade
+- Upgraded the chat background tiles with recessed arcade LED housings, glossy top highlights, glowing neon rims, and soft outer light bleed
+- Boosted each persona's color palette into vibrant neon tones with subtle ambient pixel pulses across the screen
+- Added solid dark backing to your message bubbles so text stays sharp and easy to read over bright neon tiles
+
 ## v1.3.20-beta 12-14-2026
 ### Design Improvements
 LED Arcade Matrix Chat Background

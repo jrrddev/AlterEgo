@@ -68,8 +68,9 @@ export function MessageBubble({
         <div
           className="max-w-[85%] sm:max-w-[75%] min-w-0 px-4 py-2.5 rounded-2xl rounded-br-sm text-[14.5px] sm:text-[15px] leading-relaxed text-zinc-100 whitespace-pre-wrap break-words border"
           style={{
-            backgroundColor: `rgba(${r}, ${g}, ${b}, 0.12)`,
-            borderColor: `rgba(${r}, ${g}, ${b}, 0.28)`,
+            backgroundColor: '#0e0e14',
+            backgroundImage: `linear-gradient(135deg, rgba(${r}, ${g}, ${b}, 0.16), rgba(${r}, ${g}, ${b}, 0.10))`,
+            borderColor: `rgba(${r}, ${g}, ${b}, 0.34)`,
           }}
         >
           {message.content}
