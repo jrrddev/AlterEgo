@@ -47,7 +47,7 @@ interface BoxSpark {
 
 const GAP = 2;
 const ATLAS_LEVELS = 16;
-const STAMP_PAD = 8;
+const STAMP_PAD = 10;
 const POINTER_TRAIL_RADIUS = 2.4;
 const POINTER_SPRITE_RADIUS = 7.5;
 const CLICK_REPEL_RADIUS = 11;
@@ -363,28 +363,6 @@ const PIXEL_SPRITES: readonly PixelSprite[] = [
   },
 ];
 
-function clampChannel(v: number) {
-  return Math.max(0, Math.min(255, Math.round(v)));
-}
-
-function toNeonRgb(r: number, g: number, b: number): [number, number, number] {
-  const maxC = Math.max(r, g, b);
-  const minC = Math.min(r, g, b);
-  const spread = maxC - minC;
-
-  // Lift neutral greys (like Noir Detective) into crisp icy neon blue-silver
-  if (spread < 36) {
-    return [145, 202, 255];
-  }
-
-  const avg = (r + g + b) / 3;
-  const boost = 1.28;
-  const nr = clampChannel(avg + (r - avg) * boost + 10);
-  const ng = clampChannel(avg + (g - avg) * boost + 10);
-  const nb = clampChannel(avg + (b - avg) * boost + 10);
-  return [nr, ng, nb];
-}
-
 function traceRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -513,8 +491,8 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const baseCanvas = document.createElement('canvas');
-    const baseCtx = baseCanvas.getContext('2d');
+    const unlitTileCanvas = document.createElement('canvas');
+    const unlitTileCtx = unlitTileCanvas.getContext('2d');
     const atlasCanvas = document.createElement('canvas');
     const atlasCtx = atlasCanvas.getContext('2d');
     const vignetteCanvas = document.createElement('canvas');
@@ -526,6 +504,7 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
     let pitch = 18;
     let boxSize = 16;
     let cornerRx = 3;
+    let baseDotRadius = 2.6;
     let stampSize = boxSize + STAMP_PAD * 2;
     let cols = 0;
     let rows = 0;
@@ -537,7 +516,8 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
     let interactGrid = new Float32Array(0);
     let entities: DriftingEntity[] = [];
     let sparks: BoxSpark[] = [];
-    let lastAtlasRgb: [number, number, number] = [-1, -1, -1];
+    let lastThemeRgb: [number, number, number] = [-1, -1, -1];
+    let unlitPattern: CanvasPattern | null = null;
 
     const pointer = {
       col: -999,
@@ -548,29 +528,64 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
       lastMoveTime: 0,
     };
 
-    const rebuildAtlas = (nr: number, ng: number, nb: number) => {
-      if (!atlasCtx) return;
+    const rebuildThemeAssets = (r: number, g: number, b: number) => {
       if (
-        lastAtlasRgb[0] === nr &&
-        lastAtlasRgb[1] === ng &&
-        lastAtlasRgb[2] === nb
+        lastThemeRgb[0] === r &&
+        lastThemeRgb[1] === g &&
+        lastThemeRgb[2] === b
       ) {
         return;
       }
-      lastAtlasRgb = [nr, ng, nb];
+      lastThemeRgb = [r, g, b];
 
+      // 1. Single recessed obsidian tile with unlit persona-tinted circular LED dot
+      if (unlitTileCtx) {
+        unlitTileCanvas.width = Math.round(pitch * dpr);
+        unlitTileCanvas.height = Math.round(pitch * dpr);
+        unlitTileCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        unlitTileCtx.clearRect(0, 0, pitch, pitch);
+
+        const chassisGrad = unlitTileCtx.createLinearGradient(0, 0, 0, boxSize);
+        chassisGrad.addColorStop(0, '#111117');
+        chassisGrad.addColorStop(1, '#09090d');
+
+        traceRoundedRect(unlitTileCtx, 0, 0, boxSize, boxSize, cornerRx);
+        unlitTileCtx.fillStyle = chassisGrad;
+        unlitTileCtx.fill();
+
+        traceRoundedRect(
+          unlitTileCtx,
+          0.5,
+          0.5,
+          boxSize - 1,
+          boxSize - 1,
+          Math.max(1, cornerRx - 0.5)
+        );
+        unlitTileCtx.strokeStyle = 'rgba(255, 255, 255, 0.048)';
+        unlitTileCtx.lineWidth = 1;
+        unlitTileCtx.stroke();
+
+        // Unlit circular LED substrate matching PersonaDotMatrix
+        unlitTileCtx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.15)`;
+        unlitTileCtx.beginPath();
+        unlitTileCtx.arc(
+          boxSize * 0.5,
+          boxSize * 0.5,
+          baseDotRadius,
+          0,
+          Math.PI * 2
+        );
+        unlitTileCtx.fill();
+
+        unlitPattern = ctx.createPattern(unlitTileCanvas, 'repeat');
+      }
+
+      // 2. 16-level Persona-Icon Phosphor LED Stamp Atlas
+      if (!atlasCtx) return;
       atlasCanvas.width = ATLAS_LEVELS * stampSize * dpr;
       atlasCanvas.height = stampSize * dpr;
       atlasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       atlasCtx.clearRect(0, 0, ATLAS_LEVELS * stampSize, stampSize);
-
-      const hotR = clampChannel(nr + (255 - nr) * 0.65);
-      const hotG = clampChannel(ng + (255 - ng) * 0.65);
-      const hotB = clampChannel(nb + (255 - nb) * 0.65);
-
-      const edgeR = clampChannel(nr * 0.72);
-      const edgeG = clampChannel(ng * 0.72);
-      const edgeB = clampChannel(nb * 0.72);
 
       for (let level = 1; level <= ATLAS_LEVELS; level++) {
         const t = level / ATLAS_LEVELS;
@@ -580,49 +595,11 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
         const cx = ox + stampSize * 0.5;
         const cy = stampSize * 0.5;
 
-        // 1. Outer Neon Halo
-        const haloRadius = boxSize * 0.5 + STAMP_PAD * (0.45 + t * 0.55);
-        const haloAlpha = 0.08 + t * 0.34;
-        const haloGrad = atlasCtx.createRadialGradient(cx, cy, 0, cx, cy, haloRadius);
-        haloGrad.addColorStop(0, `rgba(${nr}, ${ng}, ${nb}, ${haloAlpha.toFixed(3)})`);
-        haloGrad.addColorStop(
-          0.52,
-          `rgba(${nr}, ${ng}, ${nb}, ${(haloAlpha * 0.35).toFixed(3)})`
-        );
-        haloGrad.addColorStop(1, `rgba(${nr}, ${ng}, ${nb}, 0)`);
-        atlasCtx.fillStyle = haloGrad;
-        atlasCtx.fillRect(ox, 0, stampSize, stampSize);
-
-        // 2. Neon LED Lens Body
-        const coreMix = 0.15 + t * 0.65;
-        const cR = clampChannel(nr + (255 - nr) * coreMix);
-        const cG = clampChannel(ng + (255 - ng) * coreMix);
-        const cB = clampChannel(nb + (255 - nb) * coreMix);
-        const bodyAlpha = 0.18 + t * 0.78;
-
-        const lensGrad = atlasCtx.createRadialGradient(
-          cx,
-          cy,
-          0,
-          cx,
-          cy,
-          boxSize * 0.74
-        );
-        lensGrad.addColorStop(0, `rgba(${cR}, ${cG}, ${cB}, ${bodyAlpha.toFixed(3)})`);
-        lensGrad.addColorStop(
-          0.58,
-          `rgba(${nr}, ${ng}, ${nb}, ${(bodyAlpha * 0.92).toFixed(3)})`
-        );
-        lensGrad.addColorStop(
-          1,
-          `rgba(${edgeR}, ${edgeG}, ${edgeB}, ${(bodyAlpha * 0.76).toFixed(3)})`
-        );
-
+        // Subtle per-box recess wash & rim
         traceRoundedRect(atlasCtx, bx, by, boxSize, boxSize, cornerRx);
-        atlasCtx.fillStyle = lensGrad;
+        atlasCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(0.03 + t * 0.13).toFixed(3)})`;
         atlasCtx.fill();
 
-        // 3. Glowing Neon Rim
         traceRoundedRect(
           atlasCtx,
           bx + 0.5,
@@ -631,32 +608,71 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
           boxSize - 1,
           Math.max(1, cornerRx - 0.5)
         );
-        atlasCtx.strokeStyle = `rgba(${hotR}, ${hotG}, ${hotB}, ${(0.22 + t * 0.68).toFixed(3)})`;
+        atlasCtx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(0.08 + t * 0.34).toFixed(3)})`;
         atlasCtx.lineWidth = 1;
         atlasCtx.stroke();
 
-        // 4. Glass Specular Bar
-        atlasCtx.fillStyle = `rgba(255, 255, 255, ${(0.14 + t * 0.34).toFixed(3)})`;
-        atlasCtx.fillRect(bx + 2.5, by + 1.5, Math.max(2, boxSize - 5), 1);
+        // Circular phosphor bloom halo (matching AlterEgoLogo / PersonaDotMatrix)
+        const haloRadius = boxSize * 0.45 + STAMP_PAD * (0.35 + t * 0.65);
+        const haloAlpha = 0.08 + t * 0.44;
+        const haloGrad = atlasCtx.createRadialGradient(cx, cy, 0, cx, cy, haloRadius);
+        haloGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${haloAlpha.toFixed(3)})`);
+        haloGrad.addColorStop(
+          0.48,
+          `rgba(${r}, ${g}, ${b}, ${(haloAlpha * 0.36).toFixed(3)})`
+        );
+        haloGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+        atlasCtx.fillStyle = haloGrad;
+        atlasCtx.fillRect(ox, 0, stampSize, stampSize);
 
-        // 5. Inner Neon Diode Filament Core (medium/high levels)
-        if (t >= 0.35) {
-          const coreSize = Math.max(2, Math.round(boxSize * 0.34));
-          const coreOffset = Math.round((boxSize - coreSize) * 0.5);
-          const fMix = Math.min(0.92, 0.45 + t * 0.45);
-          const fR = clampChannel(nr + (255 - nr) * fMix);
-          const fG = clampChannel(ng + (255 - ng) * fMix);
-          const fB = clampChannel(nb + (255 - nb) * fMix);
+        // Circular glowing phosphor LED dot using PersonaDotMatrix white-hot formula
+        const hot = Math.max(0, (t - 0.55) / 0.45);
+        const mix = Math.min(0.88, hot * 0.88);
+        const dr = Math.round(r + (255 - r) * mix);
+        const dg = Math.round(g + (255 - g) * mix);
+        const db = Math.round(b + (255 - b) * mix);
 
-          traceRoundedRect(
-            atlasCtx,
-            bx + coreOffset,
-            by + coreOffset,
-            coreSize,
-            coreSize,
-            1
+        const coreMix = Math.min(0.95, mix + t * 0.35);
+        const coreR = Math.round(r + (255 - r) * coreMix);
+        const coreG = Math.round(g + (255 - g) * coreMix);
+        const coreB = Math.round(b + (255 - b) * coreMix);
+
+        const dotR = baseDotRadius * (1 + t * 0.26);
+        const dotAlpha = 0.24 + t * 0.76;
+
+        const dotGrad = atlasCtx.createRadialGradient(
+          cx - dotR * 0.15,
+          cy - dotR * 0.15,
+          0,
+          cx,
+          cy,
+          dotR
+        );
+        dotGrad.addColorStop(
+          0,
+          `rgba(${coreR}, ${coreG}, ${coreB}, ${dotAlpha.toFixed(3)})`
+        );
+        dotGrad.addColorStop(
+          1,
+          `rgba(${dr}, ${dg}, ${db}, ${(dotAlpha * 0.92).toFixed(3)})`
+        );
+
+        atlasCtx.fillStyle = dotGrad;
+        atlasCtx.beginPath();
+        atlasCtx.arc(cx, cy, dotR, 0, Math.PI * 2);
+        atlasCtx.fill();
+
+        // Top-left pinpoint specular highlight matching AlterEgoLogo
+        if (t >= 0.45) {
+          atlasCtx.fillStyle = `rgba(255, 255, 255, ${(0.35 + t * 0.45).toFixed(3)})`;
+          atlasCtx.beginPath();
+          atlasCtx.arc(
+            cx - dotR * 0.24,
+            cy - dotR * 0.24,
+            Math.max(0.6, dotR * 0.3),
+            0,
+            Math.PI * 2
           );
-          atlasCtx.fillStyle = `rgba(${fR}, ${fG}, ${fB}, ${(0.45 + t * 0.5).toFixed(3)})`;
           atlasCtx.fill();
         }
       }
@@ -680,6 +696,7 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
       pitch = width >= 768 ? 18 : 14;
       boxSize = pitch - GAP;
       cornerRx = width >= 768 ? 3 : 2.5;
+      baseDotRadius = width >= 768 ? 2.6 : 2.0;
       stampSize = boxSize + STAMP_PAD * 2;
 
       cols = Math.max(1, Math.ceil(width / pitch));
@@ -690,62 +707,6 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
       const gridPixelH = rows * pitch - GAP;
       offsetX = Math.round((width - gridPixelW) / 2);
       offsetY = Math.round((height - gridPixelH) / 2);
-
-      // Pre-render recessed arcade LED tile wall
-      baseCanvas.width = Math.round(width * dpr);
-      baseCanvas.height = Math.round(height * dpr);
-      if (baseCtx) {
-        baseCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        baseCtx.clearRect(0, 0, width, height);
-
-        const diodeSize = Math.max(2, Math.round(boxSize * 0.28));
-        const diodeOffset = Math.round((boxSize - diodeSize) * 0.5);
-
-        for (let row = 0; row < rows; row++) {
-          const by = offsetY + row * pitch;
-          for (let col = 0; col < cols; col++) {
-            const bx = offsetX + col * pitch;
-
-            const tileGrad = baseCtx.createLinearGradient(bx, by, bx, by + boxSize);
-            tileGrad.addColorStop(0, '#101016');
-            tileGrad.addColorStop(1, '#09090d');
-
-            traceRoundedRect(baseCtx, bx, by, boxSize, boxSize, cornerRx);
-            baseCtx.fillStyle = tileGrad;
-            baseCtx.fill();
-
-            baseCtx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
-            baseCtx.lineWidth = 1;
-            traceRoundedRect(
-              baseCtx,
-              bx + 0.5,
-              by + 0.5,
-              boxSize - 1,
-              boxSize - 1,
-              Math.max(1, cornerRx - 0.5)
-            );
-            baseCtx.stroke();
-
-            // Top inner bevel highlight
-            baseCtx.fillStyle = 'rgba(255, 255, 255, 0.038)';
-            baseCtx.fillRect(
-              bx + cornerRx,
-              by + 1,
-              Math.max(2, boxSize - cornerRx * 2),
-              1
-            );
-
-            // Recessed unlit center diode
-            baseCtx.fillStyle = 'rgba(255, 255, 255, 0.028)';
-            baseCtx.fillRect(
-              bx + diodeOffset,
-              by + diodeOffset,
-              diodeSize,
-              diodeSize
-            );
-          }
-        }
-      }
 
       // Pre-render subtle outer perimeter vignette
       vignetteCanvas.width = Math.round(width * dpr);
@@ -767,14 +728,24 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
         vignetteCtx.fillRect(0, 0, width, height);
       }
 
-      // Force atlas rebuild for new tile size/DPR
-      lastAtlasRgb = [-1, -1, -1];
+      // Force tile & atlas rebuild for new size/DPR
+      lastThemeRgb = [-1, -1, -1];
 
       const cellCount = cols * rows;
       targetGrid = new Float32Array(cellCount);
       displayGrid = new Float32Array(cellCount);
       interactGrid = new Float32Array(cellCount);
       entities = createEntities(cols, rows);
+    };
+
+    const drawUnlitWall = () => {
+      if (!unlitPattern) return;
+      ctx.save();
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(1 / dpr, 1 / dpr);
+      ctx.fillStyle = unlitPattern;
+      ctx.fillRect(-offsetX * dpr, -offsetY * dpr, width * dpr, height * dpr);
+      ctx.restore();
     };
 
     const stampLitBoxes = (grid: Float32Array) => {
@@ -810,11 +781,10 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
 
     const drawStaticFrame = () => {
       const [tr, tg, tb] = targetRgbRef.current;
-      const [nr, ng, nb] = toNeonRgb(tr, tg, tb);
-      rebuildAtlas(nr, ng, nb);
+      rebuildThemeAssets(tr, tg, tb);
 
       ctx.clearRect(0, 0, width, height);
-      ctx.drawImage(baseCanvas, 0, 0, width, height);
+      drawUnlitWall();
 
       targetGrid.fill(0);
       for (let i = 0; i < entities.length; i++) {
@@ -890,7 +860,7 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
         ripplesRef.current.shift();
       }
 
-      // Push nearby sprites outward & spike neon energy
+      // Push nearby sprites outward & spike LED energy
       for (let i = 0; i < entities.length; i++) {
         const entity = entities[i];
         const dc = entity.col - coords.col;
@@ -907,7 +877,7 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
         }
       }
 
-      // Spawn 8 arcade spark particles lighting individual LED boxes
+      // Spawn 8 spark particles lighting individual LED boxes
       for (let i = 0; i < 8; i++) {
         const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.4;
         const speed = 7 + Math.random() * 11;
@@ -933,7 +903,7 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
       lastNow = now;
       const timeSec = now / 1000;
 
-      // Smoothly lerp base RGB & boost to vibrant neon RGB
+      // Smoothly lerp directly toward the persona's authentic matrix RGB
       const cur = currentRgbRef.current;
       const tgt = targetRgbRef.current;
       const colorFactor = 1 - Math.exp(-dt * 6);
@@ -941,8 +911,10 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
       cur[1] += (tgt[1] - cur[1]) * colorFactor;
       cur[2] += (tgt[2] - cur[2]) * colorFactor;
 
-      const [nr, ng, nb] = toNeonRgb(cur[0], cur[1], cur[2]);
-      rebuildAtlas(nr, ng, nb);
+      const r = Math.round(cur[0]);
+      const g = Math.round(cur[1]);
+      const b = Math.round(cur[2]);
+      rebuildThemeAssets(r, g, b);
 
       const activeRipples = ripplesRef.current.filter(
         (rip) => (now - rip.startTime) / 1000 < rip.duration
@@ -959,7 +931,7 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
 
       const isPointerRecent = pointer.active && now - pointer.lastMoveTime < 2000;
 
-      // Mouse hover per-box neon trail
+      // Mouse hover per-box phosphor LED trail
       if (isPointerRecent) {
         const minCol = Math.max(0, Math.floor(pointer.col - POINTER_TRAIL_RADIUS));
         const maxCol = Math.min(cols - 1, Math.ceil(pointer.col + POINTER_TRAIL_RADIUS));
@@ -1063,7 +1035,7 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
 
       targetGrid.set(interactGrid);
 
-      // Sparse subtle ambient arcade neon twinkle (~1.5% of cells)
+      // Sparse subtle ambient phosphor twinkle (~1.5% of cells)
       for (let row = 0; row < rows; row++) {
         const rowOffset = row * cols;
         for (let col = 0; col < cols; col++) {
@@ -1096,7 +1068,7 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
         entity.baseVx = Math.cos(entity.wanderAngle) * baseSpeed;
         entity.baseVy = Math.sin(entity.wanderAngle) * baseSpeed;
 
-        // Soft separation (~9.5 boxes) so neon sprites stay crisp & distinct
+        // Soft separation (~9.5 boxes) so drifting sprites stay readable
         for (let j = i + 1; j < entities.length; j++) {
           const other = entities[j];
           const sc = entity.col - other.col;
@@ -1114,7 +1086,7 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
           }
         }
 
-        // Mouse hover repel + swipe flick + neon boost
+        // Mouse hover repel + swipe flick + phosphor boost
         if (isPointerRecent) {
           const dc = entity.col - pointer.col;
           const dr = entity.row - pointer.row;
@@ -1163,9 +1135,9 @@ export function ChatPixelBackdrop({ rgb, personaId }: ChatPixelBackdropProps) {
         }
       }
 
-      // Render: recessed hardware wall -> additive neon LED stamp atlas -> perimeter vignette
+      // Render: tiled obsidian chassis wall -> additive phosphor LED stamps -> vignette
       ctx.clearRect(0, 0, width, height);
-      ctx.drawImage(baseCanvas, 0, 0, width, height);
+      drawUnlitWall();
       stampLitBoxes(displayGrid);
       ctx.drawImage(vignetteCanvas, 0, 0, width, height);
 

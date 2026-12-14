@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.22-beta 12-14-2026
+### Design Improvements
+Persona-Matched Phosphor LED Chat Tiles
+- Updated each adjacent chat background tile to feature a centered circular glowing LED dot matching the persona icons and app logo
+- Matched the exact theme colors and white-hot glow of each personality across both lit and unlit LEDs
+
 ## v1.3.21-beta 12-14-2026
 ### Design Improvements
 Neon LED Arcade Screen Upgrade
