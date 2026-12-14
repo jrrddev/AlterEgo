@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.20-beta 12-14-2026
+### Design Improvements
+LED Arcade Matrix Chat Background
+- Redesigned the chat background into a grid of adjacent square LED tiles that light up box by box like an arcade LED screen
+- Made all drifting shapes, retro objects, pixel emojis, mouse trails, and click ripples glow in the active persona's theme color
+- Added an arcade LED scan wave across the tiles whenever you switch personas
+
 ## v1.3.19-beta 12-14-2026
 ### Design Improvements
 Interactive Pixel Chat Background
