@@ -1,15 +1,10 @@
 'use client';
 
-import { useState } from 'react';
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-import { User } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Copy, Square, Volume2 } from 'lucide-react';
 import { Persona } from '@/lib/personas';
 import { PersonaAvatar } from '@/components/PersonaAvatar';
-
-function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
 
 export interface Message {
   id: string;
@@ -23,72 +18,167 @@ export interface Message {
 interface MessageBubbleProps {
   message: Message;
   currentPersona: Persona;
+  isSpeaking?: boolean;
+  onToggleSpeak?: (message: Message) => void;
+  onSwitchServer?: () => void;
+  nextServerName?: string;
 }
 
-export function MessageBubble({ message, currentPersona }: MessageBubbleProps) {
+export function MessageBubble({
+  message,
+  currentPersona,
+  isSpeaking = false,
+  onToggleSpeak,
+  onSwitchServer,
+  nextServerName,
+}: MessageBubbleProps) {
   const isUser = message.role === 'user';
   const [showError, setShowError] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+  const [r, g, b] = PERSONA_MATRIX_CONFIG[currentPersona.id].rgb;
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopied(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 1800);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
+  if (isUser) {
+    return (
+      <div className="flex justify-end w-full animate-slide-up">
+        <div
+          className="max-w-[85%] sm:max-w-[75%] min-w-0 px-4 py-2.5 rounded-2xl rounded-br-sm text-[14.5px] sm:text-[15px] leading-relaxed text-zinc-100 whitespace-pre-wrap break-words border"
+          style={{
+            backgroundColor: `rgba(${r}, ${g}, ${b}, 0.12)`,
+            borderColor: `rgba(${r}, ${g}, ${b}, 0.28)`,
+          }}
+        >
+          {message.content}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className={cn(
-      "flex w-full animate-slide-up mb-6",
-      isUser ? "justify-end" : "justify-start"
-    )}>
-      <div className={cn(
-        "flex max-w-[80%] gap-4",
-        isUser ? "flex-row-reverse" : "flex-row"
-      )}>
-        {/* Avatar */}
-        {isUser ? (
-          <div className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full shadow-lg border bg-primary-600/20 border-primary-500/30 text-primary-400">
-            <User size={20} />
-          </div>
-        ) : (
-          <PersonaAvatar
-            persona={currentPersona}
-            size="md"
-            shape="circle"
-            variant="surface"
-            className="shadow-lg"
-          />
-        )}
+    <div className="group flex justify-start w-full animate-slide-up">
+      <div className="flex items-start gap-3 max-w-[95%] sm:max-w-[88%] min-w-0">
+        <PersonaAvatar
+          persona={currentPersona}
+          size="sm"
+          shape="circle"
+          variant="surface"
+          className="mt-0.5"
+        />
 
-        {/* Message Content */}
-        <div className={cn(
-          "flex flex-col gap-1",
-          isUser ? "items-end" : "items-start"
-        )}>
-          <span className="text-xs text-white/40 px-1 font-medium">
-            {isUser ? 'You' : currentPersona.name}
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <span className="text-xs font-medium text-zinc-400 px-0.5">
+            {currentPersona.name}
           </span>
-          <div className={cn(
-            "p-4 rounded-2xl leading-relaxed whitespace-pre-wrap glass-panel",
-            isUser
-              ? "bg-primary-600/10 border-primary-500/20 text-white/90 rounded-tr-sm"
-              : "text-white/80 rounded-tl-sm"
-          )}>
-            {message.content}
-            {message.isError && message.errorPayload && (
-              <div className="mt-4 border-t border-white/10 pt-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+
+          {message.isError ? (
+            <div className="px-4 py-3 rounded-2xl rounded-tl-sm bg-red-950/25 border border-red-500/25 text-[14px] text-zinc-200 leading-relaxed whitespace-pre-wrap break-words">
+              <div>{message.content}</div>
+              <div className="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap items-center gap-2">
+                {onSwitchServer && nextServerName && (
                   <button
-                    onClick={() => setShowError(!showError)}
-                    className="text-xs text-primary-400 hover:text-primary-300 font-medium underline"
+                    type="button"
+                    onClick={onSwitchServer}
+                    className="px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-white transition-colors cursor-pointer"
                   >
-                    {showError ? 'Hide Dev Report' : 'Show Dev Report'}
+                    Switch to {nextServerName}
                   </button>
-                  <a href="https://jrrd.dev" target="_blank" rel="noopener noreferrer" className="text-xs text-white/40 hover:text-white/80 underline underline-offset-2">
-                    Contact Developer
-                  </a>
-                </div>
-                {showError && (
-                  <pre className="mt-2 p-3 bg-black/40 rounded-lg text-xs font-mono text-red-300 overflow-x-auto">
-                    {message.errorPayload}
-                  </pre>
+                )}
+                {message.errorPayload && (
+                  <button
+                    type="button"
+                    onClick={() => setShowError((prev) => !prev)}
+                    className="text-xs text-zinc-400 hover:text-zinc-200 underline underline-offset-2 cursor-pointer"
+                  >
+                    {showError ? 'Hide details' : 'Show details'}
+                  </button>
+                )}
+                <a
+                  href="https://jrrd.dev"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-zinc-400 hover:text-zinc-200 underline underline-offset-2"
+                >
+                  Contact dev
+                </a>
+              </div>
+              {showError && message.errorPayload && (
+                <pre className="mt-2.5 p-3 bg-black/45 border border-white/[0.06] rounded-lg text-xs font-mono text-red-300 overflow-x-auto">
+                  {message.errorPayload}
+                </pre>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="px-4 py-3 rounded-2xl rounded-tl-sm bg-[#111116] border border-white/[0.08] text-[14.5px] sm:text-[15px] text-zinc-200 leading-relaxed whitespace-pre-wrap break-words">
+                {message.content}
+              </div>
+
+              <div
+                className={`flex items-center gap-1 px-0.5 transition-opacity ${
+                  copied || isSpeaking
+                    ? 'opacity-100'
+                    : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05] transition-colors cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check size={12} className="text-emerald-400" />
+                      <span className="text-emerald-400">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={12} />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+
+                {onToggleSpeak && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleSpeak(message)}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                      isSpeaking
+                        ? 'text-white bg-white/[0.08]'
+                        : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05]'
+                    }`}
+                  >
+                    {isSpeaking ? <Square size={10} /> : <Volume2 size={12} />}
+                    <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
+                  </button>
                 )}
               </div>
-            )}
-          </div>
+            </>
+          )}
         </div>
       </div>
     </div>

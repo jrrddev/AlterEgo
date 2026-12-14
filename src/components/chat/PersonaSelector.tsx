@@ -1,11 +1,8 @@
-import { Persona, personaList, PersonaId } from '@/lib/personas';
-import { PersonaAvatar } from '@/components/PersonaAvatar';
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+'use client';
 
-function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+import { Persona, personaList, PersonaId } from '@/lib/personas';
+import { PersonaSigil } from '@/components/PersonaAvatar';
+import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
 
 interface PersonaSelectorProps {
   selectedPersona: Persona;
@@ -14,37 +11,60 @@ interface PersonaSelectorProps {
 
 export function PersonaSelector({ selectedPersona, onSelect }: PersonaSelectorProps) {
   return (
-    <div className="w-full flex flex-col gap-2 p-4 glass-panel rounded-2xl animate-fade-in">
-      <h2 className="text-sm font-medium text-white/60 uppercase tracking-wider mb-2 px-2">Select Persona</h2>
-      <div className="flex flex-col gap-2">
-        {personaList.map((persona) => {
+    <div className="w-full flex flex-col gap-2">
+      <div className="flex items-center justify-between px-1">
+        <h2 className="font-pixel-dots text-[10px] uppercase tracking-wider text-zinc-500">
+          Personas
+        </h2>
+        <span className="hidden md:inline font-mono text-[10px] text-zinc-600">
+          Alt 1–{personaList.length}
+        </span>
+      </div>
+
+      <div className="space-y-1">
+        {personaList.map((persona, idx) => {
           const isSelected = selectedPersona.id === persona.id;
+          const [pr, pg, pb] = PERSONA_MATRIX_CONFIG[persona.id].rgb;
+
           return (
             <button
               key={persona.id}
+              type="button"
               onClick={() => onSelect(persona.id)}
-              className={cn(
-                "group flex items-center gap-3 w-full p-3 rounded-xl transition-all duration-300 text-left border border-transparent",
+              aria-pressed={isSelected}
+              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-[13.5px] font-medium text-left border transition-colors cursor-pointer ${
                 isSelected
-                  ? "bg-primary-600/20 border-primary-500/50 shadow-[0_0_15px_rgba(139,92,246,0.15)]"
-                  : "hover:bg-white/5 hover:border-white/10"
-              )}
+                  ? ''
+                  : 'bg-transparent border-transparent text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100'
+              }`}
+              style={
+                isSelected
+                  ? {
+                      backgroundColor: `rgba(${pr}, ${pg}, ${pb}, 0.14)`,
+                      borderColor: `rgba(${pr}, ${pg}, ${pb}, 0.4)`,
+                      color: '#fafafa',
+                      boxShadow: `inset 2px 0 0 rgba(${pr}, ${pg}, ${pb}, 0.9)`,
+                    }
+                  : undefined
+              }
             >
-              <PersonaAvatar
-                persona={persona}
-                size="md"
-                shape="circle"
-                variant={isSelected ? 'tinted' : 'subtle'}
-                className={isSelected ? 'scale-105' : 'group-hover:text-white'}
-              />
-              <div className="flex flex-col">
-                <span className={cn(
-                  "font-medium transition-colors duration-300",
-                  isSelected ? "text-primary-400" : "text-white/90"
-                )}>
-                  {persona.name}
-                </span>
-              </div>
+              <span className="flex items-center gap-2.5 min-w-0">
+                <PersonaSigil
+                  personaId={persona.id}
+                  size={18}
+                  intensity={isSelected ? 1 : 0.65}
+                  speed={isSelected ? 0.95 : 0.7}
+                />
+                <span className="truncate">{persona.name}</span>
+              </span>
+              <span
+                className={`font-mono text-[10px] shrink-0 ${
+                  isSelected ? '' : 'text-zinc-600'
+                }`}
+                style={isSelected ? { color: `rgb(${pr}, ${pg}, ${pb})` } : undefined}
+              >
+                {idx + 1}
+              </span>
             </button>
           );
         })}

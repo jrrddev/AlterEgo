@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.3.17-beta 12-14-2026
+### Design Improvements
+Cleaner, Simpler Chat Workspace
+- Refreshed the chat workspace to match the dark dot-matrix theme with cleaner surfaces and less visual clutter
+- Streamlined the sidebar with compact persona rows, one-click server switching, and a clear message limit bar
+- Updated the mobile header with a quick persona switcher menu and one-tap controls
+- Added Copy and Listen buttons to replies, plus clickable starter topics when starting a new chat
+- Replaced the browser popup when clearing chat history with a quick inline confirmation
+
 ## v1.3.16-beta 12-14-2026
 ### Design Improvements
 Cleaner Navigation Bars

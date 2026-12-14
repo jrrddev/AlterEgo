@@ -20,5 +20,11 @@ export default async function ChatPage() {
     ? { sent: user.messages_sent, limit: user.message_limit }
     : { sent: 0, limit: session.messageLimit };
 
-  return <ChatClientUI initialUsage={usage} />;
+  return (
+    <ChatClientUI
+      initialUsage={usage}
+      userRole={session.role}
+      username={session.username}
+    />
+  );
 }

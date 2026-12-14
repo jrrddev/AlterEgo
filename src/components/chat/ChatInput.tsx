@@ -1,19 +1,42 @@
-import { useState, useRef, useEffect } from 'react';
-import { Send, Loader2, Volume2, VolumeX } from 'lucide-react';
-import { speechService } from '@/lib/speech';
+'use client';
+
+import { useState, useRef, useEffect, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
+import { ArrowUp, Loader2, Volume2, VolumeX } from 'lucide-react';
+import { Persona } from '@/lib/personas';
+import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
 
 interface ChatInputProps {
   onSend: (message: string) => void;
   isLoading: boolean;
   disabled?: boolean;
+  disabledReason?: string;
+  persona: Persona;
+  isMuted: boolean;
+  onToggleMute: () => void;
+  messageCount: number;
+  maxMessages: number;
+  inputRef?: RefObject<HTMLTextAreaElement | null>;
 }
 
-export function ChatInput({ onSend, isLoading, disabled }: ChatInputProps) {
+export function ChatInput({
+  onSend,
+  isLoading,
+  disabled,
+  disabledReason,
+  persona,
+  isMuted,
+  onToggleMute,
+  messageCount,
+  maxMessages,
+  inputRef,
+}: ChatInputProps) {
   const [input, setInput] = useState('');
-  const [isMuted, setIsMuted] = useState(speechService.getMutedState());
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [isFocused, setIsFocused] = useState(false);
+  const internalRef = useRef<HTMLTextAreaElement>(null);
+  const textareaRef = inputRef ?? internalRef;
+  const [r, g, b] = PERSONA_MATRIX_CONFIG[persona.id].rgb;
 
-  const handleSubmit = (e?: React.FormEvent) => {
+  const handleSubmit = (e?: FormEvent) => {
     e?.preventDefault();
     if (input.trim() && !isLoading && !disabled) {
       onSend(input.trim());
@@ -24,7 +47,7 @@ export function ChatInput({ onSend, isLoading, disabled }: ChatInputProps) {
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (disabled) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -32,61 +55,106 @@ export function ChatInput({ onSend, isLoading, disabled }: ChatInputProps) {
     }
   };
 
-  // Auto-resize textarea
   useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'inherit';
-      const scrollHeight = textareaRef.current.scrollHeight;
-      textareaRef.current.style.height = `${Math.min(scrollHeight, 150)}px`;
-    }
-  }, [input]);
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input, textareaRef]);
 
-  const toggleMute = () => {
-    const muted = speechService.toggleMute();
-    setIsMuted(muted);
-  };
+  const canSend = Boolean(input.trim()) && !isLoading && !disabled;
+
+  const countColorClass =
+    messageCount >= maxMessages
+      ? 'text-red-400'
+      : messageCount >= maxMessages - 4
+        ? 'text-amber-400'
+        : 'text-zinc-500';
 
   return (
     <div className="w-full relative">
-      <form 
+      <form
         onSubmit={handleSubmit}
-        className="relative flex items-end w-full glass-panel p-2 rounded-2xl border-white/10 focus-within:border-primary-500/50 focus-within:shadow-[0_0_15px_var(--color-primary-500)] focus-within:shadow-primary-500/20 transition-all duration-300"
+        className="rounded-2xl bg-[#111116] border transition-colors duration-200"
+        style={{
+          borderColor: isFocused
+            ? `rgba(${r}, ${g}, ${b}, 0.45)`
+            : 'rgba(255, 255, 255, 0.1)',
+        }}
       >
-        <button
-          type="button"
-          onClick={toggleMute}
-          className="p-3 text-white/40 hover:text-white/80 transition-colors self-end mb-1 rounded-xl hover:bg-white/5"
-          title={isMuted ? "Unmute AI Voice" : "Mute AI Voice"}
-        >
-          {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-        </button>
-        
         <textarea
           ref={textareaRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={disabled ? "Please clear history to continue chatting..." : "Type your message..."}
-          className="w-full bg-transparent border-none text-white/90 placeholder:text-white/30 resize-none outline-none py-3 px-2 max-h-[150px] overflow-y-auto font-sans text-base disabled:opacity-50"
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          placeholder={
+            disabled
+              ? disabledReason || 'Chat unavailable'
+              : `Message ${persona.name}...`
+          }
+          className="w-full bg-transparent border-none text-[15px] leading-relaxed text-zinc-100 placeholder:text-zinc-500 resize-none outline-none px-4 pt-3.5 pb-2 max-h-[160px] overflow-y-auto disabled:opacity-50"
           rows={1}
           disabled={isLoading || disabled}
         />
-        
-        <button
-          type="submit"
-          disabled={!input.trim() || isLoading || disabled}
-          className="p-3 mb-1 ml-2 self-end rounded-xl bg-primary-600/80 text-white hover:bg-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-lg"
-        >
-          {isLoading ? (
-            <Loader2 size={20} className="animate-spin" />
-          ) : (
-            <Send size={20} />
-          )}
-        </button>
+
+        <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5 pt-1">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onToggleMute}
+              aria-pressed={!isMuted}
+              title={isMuted ? 'Unmute auto-read voice' : 'Mute auto-read voice'}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                isMuted
+                  ? 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04]'
+                  : 'text-zinc-300 bg-white/[0.05] hover:bg-white/[0.09]'
+              }`}
+            >
+              {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              <span>{isMuted ? 'Muted' : 'Voice on'}</span>
+            </button>
+
+            {messageCount > 0 && (
+              <span className={`font-mono text-[11px] px-1.5 ${countColorClass}`}>
+                {messageCount}/{maxMessages}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="hidden sm:inline text-[11px] text-zinc-600 mr-1">
+              Enter to send
+            </span>
+            <button
+              type="submit"
+              disabled={!canSend}
+              aria-label="Send message"
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all disabled:cursor-not-allowed ${
+                canSend
+                  ? 'text-white hover:brightness-110 cursor-pointer'
+                  : 'bg-white/[0.06] text-zinc-500'
+              }`}
+              style={
+                canSend
+                  ? { backgroundColor: persona.secondaryColor }
+                  : undefined
+              }
+            >
+              {isLoading ? (
+                <Loader2 size={17} className="animate-spin" />
+              ) : (
+                <ArrowUp size={18} />
+              )}
+            </button>
+          </div>
+        </div>
       </form>
-      <div className="text-center mt-2 text-[10px] text-white/30 uppercase tracking-widest font-mono">
-        AlterEgo is AI and can make mistakes
-      </div>
+
+      <p className="text-center mt-2 text-[11px] text-zinc-600">
+        AlterEgo can make mistakes.
+      </p>
     </div>
   );
 }

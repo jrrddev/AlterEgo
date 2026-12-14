@@ -22,8 +22,28 @@ export class SpeechService {
                  voices[0] || null;
   }
 
-  public speak(text: string, options?: { pitch?: number; rate?: number }) {
-    if (this.isMuted || !this.synth || !this.voice) return;
+  public speak(
+    text: string,
+    options?: {
+      pitch?: number;
+      rate?: number;
+      ignoreMute?: boolean;
+      onEnd?: () => void;
+    }
+  ) {
+    if ((!options?.ignoreMute && this.isMuted) || !this.synth) {
+      options?.onEnd?.();
+      return;
+    }
+
+    if (!this.voice) {
+      this.initVoice();
+    }
+
+    if (!this.voice) {
+      options?.onEnd?.();
+      return;
+    }
 
     // Cancel any ongoing speech before starting a new one
     this.synth.cancel();
@@ -32,6 +52,8 @@ export class SpeechService {
     utterance.voice = this.voice;
     utterance.pitch = options?.pitch ?? 1;
     utterance.rate = options?.rate ?? 1;
+    utterance.onend = () => options?.onEnd?.();
+    utterance.onerror = () => options?.onEnd?.();
 
     this.synth.speak(utterance);
   }
