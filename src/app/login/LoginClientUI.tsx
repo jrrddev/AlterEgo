@@ -15,7 +15,6 @@ import {
   User,
 } from 'lucide-react';
 import { login } from '@/app/actions';
-import { GithubIcon } from '@/components/GithubIcon';
 
 export function LoginClientUI() {
   const [showPassword, setShowPassword] = useState(false);
@@ -70,16 +69,6 @@ export function LoginClientUI() {
               <ArrowLeft size={14} />
               Back to Home
             </Link>
-            <a
-              href="https://github.com/jrrddev/AlterEgo"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white transition-colors"
-              title="GitHub Repository"
-              aria-label="GitHub Repository"
-            >
-              <GithubIcon size={18} />
-            </a>
           </div>
         </div>
       </header>

@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Menu, X, ArrowRight, Shield } from 'lucide-react';
 import { AlterEgoLogo } from '@/components/AlterEgoLogo';
-import { GithubIcon } from '@/components/GithubIcon';
 import { PersonaSigil } from '@/components/PersonaAvatar';
 import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
 import { personas, type PersonaId } from '@/lib/personas';
@@ -95,17 +94,6 @@ export function HomeNavbar({
 
         {/* Desktop Actions */}
         <div className="hidden md:flex items-center gap-2.5">
-          <a
-            href="https://github.com/jrrddev/AlterEgo"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white transition-colors"
-            title="GitHub Repository"
-            aria-label="GitHub Repository"
-          >
-            <GithubIcon size={18} />
-          </a>
-
           {isAuthenticated ? (
             <>
               {userRole === 'admin' && (
@@ -209,15 +197,6 @@ export function HomeNavbar({
           >
             Changelog
           </Link>
-          <a
-            href="https://github.com/jrrddev/AlterEgo"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setMobileOpen(false)}
-            className="min-h-[44px] flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition-colors"
-          >
-            <GithubIcon size={16} /> GitHub Repository
-          </a>
 
           <div className="pt-2.5 border-t border-white/10 flex flex-col gap-2">
             {isAuthenticated ? (

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.16-beta 12-14-2026
+### Design Improvements
+Cleaner Navigation Bars
+- Removed the GitHub button from the homepage navigation bar and mobile menu
+- Removed the GitHub button from the sign-in page top bar
+
 ## v1.3.15-beta 12-13-2026
 ### Design Improvements
 Better Mobile Hero Preview
