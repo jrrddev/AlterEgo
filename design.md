@@ -90,7 +90,7 @@ Loaded via `next/font/google` in `src/app/layout.tsx`:
 | `/` | Public | Modern interactive pixel homepage: live LED backdrop, custom cursor, interactive Hero Console (with thinking replay + voice listen), 7-persona matrix, interactive Bento demos, workflow steps, and CTA. |
 | `/chat` | Authenticated | Main AlterEgo chat workspace (`ChatClientUI`), persistent per-persona history (up to 20 messages), animated LED avatars & thinking pills, TTS speech output, and server switching. |
 | `/login` | Public | Credential login page routing admins to `/admin` and standard users to `/chat`. |
-| `/admin` | Admin only | User creation, message quota management, and account deletion. |
+| `/admin` | Admin only | User creation, quota resets, inline max quota adjustments, per-user settings management, chat history clearing, and account deletion. |
 | `/changelog` | Public | Parsed timeline of `changelog.md` releases. |
 | `/api/chat` | Authenticated | Server-side proxy routing requests to `Server 1` or `Server 2` with quota enforcement. |
 

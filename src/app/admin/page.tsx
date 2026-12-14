@@ -5,24 +5,40 @@ import { AdminClientUI, AppUser } from './AdminClientUI';
 
 export default async function AdminPage() {
   const session = await getSession();
-  
+
   if (!session) {
     redirect('/login');
   }
-  
-  if (session.role !== 'admin') {
+
+  const { data: currentUser } = await supabase
+    .from('app_users')
+    .select('id, username, role')
+    .eq('id', session.userId)
+    .single();
+
+  if (!currentUser) {
+    redirect('/login');
+  }
+
+  if (currentUser.role !== 'admin') {
     redirect('/chat');
   }
 
-  // Fetch users securely server-side
+  // Fetch users securely server-side without exposing password hashes/values
   const { data: users, error } = await supabase
     .from('app_users')
-    .select('*')
+    .select('id, username, role, messages_sent, message_limit, created_at')
     .order('created_at', { ascending: false });
 
   if (error) {
-    console.error("Failed to fetch users", error);
+    console.error('Failed to fetch users', error);
   }
 
-  return <AdminClientUI initialUsers={(users || []) as AppUser[]} />;
+  return (
+    <AdminClientUI
+      initialUsers={(users || []) as AppUser[]}
+      currentAdminId={currentUser.id}
+      currentUsername={currentUser.username}
+    />
+  );
 }

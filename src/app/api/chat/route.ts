@@ -21,10 +21,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid persona ID' }, { status: 400 });
     }
 
-    // Verify user message quota
+    // Verify user message quota and live role
     const { data: user, error: userErr } = await supabase
       .from('app_users')
-      .select('messages_sent, message_limit')
+      .select('messages_sent, message_limit, role')
       .eq('id', session.userId)
       .single();
 
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Failed to verify user limits.' }, { status: 500 });
     }
 
-    if (user.messages_sent >= user.message_limit && session.role !== 'admin') {
+    if (user.messages_sent >= user.message_limit && user.role !== 'admin') {
       return NextResponse.json({ error: 'You have reached your plan limit.' }, { status: 403 });
     }
 

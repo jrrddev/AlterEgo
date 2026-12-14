@@ -12,19 +12,21 @@ export default async function ChatPage() {
 
   const { data: user } = await supabase
     .from('app_users')
-    .select('messages_sent, message_limit')
+    .select('messages_sent, message_limit, role, username')
     .eq('id', session.userId)
     .single();
 
-  const usage = user
-    ? { sent: user.messages_sent, limit: user.message_limit }
-    : { sent: 0, limit: session.messageLimit };
+  if (!user) {
+    redirect('/login');
+  }
+
+  const usage = { sent: user.messages_sent, limit: user.message_limit };
 
   return (
     <ChatClientUI
       initialUsage={usage}
-      userRole={session.role}
-      username={session.username}
+      userRole={user.role as 'admin' | 'user'}
+      username={user.username}
     />
   );
 }
