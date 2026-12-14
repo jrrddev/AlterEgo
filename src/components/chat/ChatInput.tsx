@@ -13,8 +13,9 @@ interface ChatInputProps {
   persona: Persona;
   isMuted: boolean;
   onToggleMute: () => void;
-  messageCount: number;
-  maxMessages: number;
+  remainingQuota: number;
+  quotaLimit: number;
+  isUnlimited?: boolean;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
 }
 
@@ -26,8 +27,9 @@ export function ChatInput({
   persona,
   isMuted,
   onToggleMute,
-  messageCount,
-  maxMessages,
+  remainingQuota,
+  quotaLimit,
+  isUnlimited = false,
   inputRef,
 }: ChatInputProps) {
   const [input, setInput] = useState('');
@@ -64,10 +66,11 @@ export function ChatInput({
 
   const canSend = Boolean(input.trim()) && !isLoading && !disabled;
 
-  const countColorClass =
-    messageCount >= maxMessages
+  const quotaColorClass = isUnlimited
+    ? 'text-zinc-500'
+    : remainingQuota <= 0
       ? 'text-red-400'
-      : messageCount >= maxMessages - 4
+      : remainingQuota <= 3
         ? 'text-amber-400'
         : 'text-zinc-500';
 
@@ -116,9 +119,16 @@ export function ChatInput({
               <span>{isMuted ? 'Muted' : 'Voice on'}</span>
             </button>
 
-            {messageCount > 0 && (
-              <span className={`font-mono text-[11px] px-1.5 ${countColorClass}`}>
-                {messageCount}/{maxMessages}
+            {isUnlimited ? (
+              <span className="text-[11px] text-zinc-500 px-1.5">
+                Quota: Unlimited
+              </span>
+            ) : (
+              <span
+                title={`Account message quota: ${remainingQuota} of ${quotaLimit} remaining`}
+                className={`text-[11px] px-1.5 ${quotaColorClass}`}
+              >
+                Quota: <span className="font-mono">{remainingQuota}</span> left
               </span>
             )}
           </div>

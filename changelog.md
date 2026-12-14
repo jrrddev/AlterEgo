@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.18-beta 12-14-2026
+### Design Improvements
+Clearer Quota and History Labels
+- Added a clearly labeled Chat history counter alongside Message quota in the left sidebar
+- Updated the chat message box to clearly display your remaining message quota instead of an unlabeled count
+
 ## v1.3.17-beta 12-14-2026
 ### Design Improvements
 Cleaner, Simpler Chat Workspace

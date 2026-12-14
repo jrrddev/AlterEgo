@@ -466,26 +466,43 @@ export default function ChatClientUI({
         {/* Compact Sidebar Footer */}
         <div className="p-3 border-t border-white/[0.08] space-y-2.5 bg-black/20 shrink-0">
           {/* Usage Card */}
-          <div className="px-2.5 py-2 rounded-lg bg-white/[0.03] border border-white/[0.06] space-y-1.5">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-zinc-400">Messages left</span>
-              <span className="font-mono text-[11px] text-zinc-200">
-                {userRole === 'admin'
-                  ? 'Unlimited'
-                  : `${remainingQuota} / ${usage.limit}`}
-              </span>
+          <div className="px-2.5 py-2 rounded-lg bg-white/[0.03] border border-white/[0.06] space-y-2">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-zinc-400">Message quota</span>
+                <span className="font-mono text-[11px] text-zinc-200">
+                  {userRole === 'admin'
+                    ? 'Unlimited'
+                    : `${remainingQuota} / ${usage.limit}`}
+                </span>
+              </div>
+              <div className="h-1 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: userRole === 'admin' ? '100%' : `${quotaPct}%`,
+                    backgroundColor:
+                      userRole !== 'admin' && remainingQuota <= 3
+                        ? '#f87171'
+                        : `rgb(${r}, ${g}, ${b})`,
+                  }}
+                />
+              </div>
             </div>
-            <div className="h-1 w-full rounded-full bg-white/[0.07] overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{
-                  width: userRole === 'admin' ? '100%' : `${quotaPct}%`,
-                  backgroundColor:
-                    userRole !== 'admin' && remainingQuota <= 3
-                      ? '#f87171'
-                      : `rgb(${r}, ${g}, ${b})`,
-                }}
-              />
+
+            <div className="pt-1.5 border-t border-white/[0.06] flex items-center justify-between gap-2 text-xs">
+              <span className="text-zinc-400">Chat history</span>
+              <span
+                className={`font-mono text-[11px] ${
+                  savedMessageCount >= HISTORY_LIMIT
+                    ? 'text-red-400'
+                    : savedMessageCount >= HISTORY_LIMIT - 4
+                      ? 'text-amber-400'
+                      : 'text-zinc-300'
+                }`}
+              >
+                {savedMessageCount} / {HISTORY_LIMIT}
+              </span>
             </div>
           </div>
 
@@ -838,8 +855,9 @@ export default function ChatClientUI({
               persona={selectedPersona}
               isMuted={isMuted}
               onToggleMute={handleToggleMute}
-              messageCount={savedMessageCount}
-              maxMessages={HISTORY_LIMIT}
+              remainingQuota={remainingQuota}
+              quotaLimit={usage.limit}
+              isUnlimited={userRole === 'admin'}
               inputRef={inputRef}
             />
           </div>
