@@ -436,7 +436,7 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 animate-fade-in"
+      className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5 animate-fade-in"
       onClick={handleClose}
     >
       <div
@@ -444,30 +444,19 @@ export function SettingsModal({
         aria-modal="true"
         aria-labelledby="settings-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl pixel-panel rounded-2xl border border-white/15 shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col"
+        className="w-full max-w-4xl pixel-panel rounded-2xl border border-white/15 shadow-2xl overflow-hidden max-h-[90dvh] sm:max-h-[88dvh] flex flex-col"
       >
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center border border-white/10 shrink-0"
-              style={{ backgroundColor: `rgba(${r}, ${g}, ${b}, 0.14)` }}
-            >
-              <Settings size={16} style={{ color: `rgb(${r}, ${g}, ${b})` }} />
-            </div>
+            <Settings size={18} className="text-zinc-400 shrink-0" />
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2
-                  id="settings-modal-title"
-                  className="text-sm sm:text-base font-semibold text-white truncate"
-                >
-                  Settings
-                </h2>
-                <span
-                  className="w-1.5 h-1.5 rounded-full shrink-0"
-                  style={{ backgroundColor: `rgb(${r}, ${g}, ${b})` }}
-                />
-              </div>
+              <h2
+                id="settings-modal-title"
+                className="text-sm sm:text-base font-semibold text-white truncate"
+              >
+                Settings
+              </h2>
               <p className="text-[11px] text-zinc-400 truncate">
                 Manage your profile, voice output, and chat preferences
               </p>
@@ -502,7 +491,7 @@ export function SettingsModal({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`flex-auto inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-white/[0.1] text-white border border-white/10'
                       : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
@@ -516,39 +505,52 @@ export function SettingsModal({
           </div>
 
           {/* Desktop Left Rail */}
-          <nav
-            role="tablist"
-            aria-label="Settings sections"
-            className="hidden sm:flex flex-col w-[184px] shrink-0 border-r border-white/[0.08] bg-black/20 p-3 space-y-1"
-          >
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer border ${
-                    isActive
-                      ? 'bg-white/[0.08] text-white border-white/10'
-                      : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04] border-transparent'
-                  }`}
-                >
-                  <Icon
-                    size={14}
-                    style={isActive ? { color: `rgb(${r}, ${g}, ${b})` } : undefined}
-                  />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+          <aside className="hidden sm:flex flex-col justify-between w-[200px] shrink-0 border-r border-white/[0.08] bg-black/20 p-3">
+            <div
+              role="tablist"
+              aria-label="Settings sections"
+              className="space-y-1"
+            >
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer border ${
+                      isActive
+                        ? 'bg-white/[0.08] text-white border-white/10'
+                        : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04] border-transparent'
+                    }`}
+                  >
+                    <Icon
+                      size={14}
+                      style={isActive ? { color: `rgb(${r}, ${g}, ${b})` } : undefined}
+                    />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pt-3 mt-3 border-t border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => logout()}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-red-300 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-colors cursor-pointer"
+              >
+                <LogOut size={14} className="shrink-0" />
+                <span>Log out</span>
+              </button>
+            </div>
+          </aside>
 
           {/* Active Tab Panel */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+          <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-4 sm:space-y-5">
             {activeTab === 'account' && (
               <div className="space-y-5 animate-fade-in">
                 {/* Account Summary Card */}
@@ -794,20 +796,14 @@ export function SettingsModal({
                   </div>
                 </form>
 
-                {/* Sign Out */}
-                <div className="rounded-xl bg-white/[0.02] border border-white/[0.08] p-4 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold text-zinc-200">Session</p>
-                    <p className="text-[11px] text-zinc-500">
-                      Sign out of your account on this device
-                    </p>
-                  </div>
+                {/* Sign Out (Mobile) */}
+                <div className="sm:hidden pt-1">
                   <button
                     type="button"
                     onClick={() => logout()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-red-500/15 border border-white/10 hover:border-red-500/30 text-xs font-medium text-zinc-300 hover:text-red-300 transition-colors cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/[0.03] hover:bg-red-500/15 border border-white/[0.08] hover:border-red-500/30 text-xs font-medium text-zinc-300 hover:text-red-300 transition-colors cursor-pointer"
                   >
-                    <LogOut size={13} />
+                    <LogOut size={14} />
                     <span>Log out</span>
                   </button>
                 </div>
@@ -815,19 +811,21 @@ export function SettingsModal({
             )}
 
             {activeTab === 'voice' && (
-              <div className="space-y-4 animate-fade-in">
+              <div className="space-y-3.5 sm:space-y-4 animate-fade-in">
                 {/* Auto-Read Toggle */}
-                <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-4 flex items-center justify-between gap-4">
+                <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-3.5 sm:p-4 flex items-center justify-between gap-3 sm:gap-4">
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                      {isMuted ? (
-                        <VolumeX size={15} className="text-zinc-400" />
-                      ) : (
-                        <Volume2 size={15} style={{ color: `rgb(${r}, ${g}, ${b})` }} />
-                      )}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
+                    {isMuted ? (
+                      <VolumeX size={18} className="text-zinc-400 shrink-0 mt-0.5" />
+                    ) : (
+                      <Volume2
+                        size={18}
+                        className="shrink-0 mt-0.5"
+                        style={{ color: `rgb(${r}, ${g}, ${b})` }}
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <p className="text-xs font-semibold text-white">
                           Auto-read replies
                         </p>
@@ -841,7 +839,7 @@ export function SettingsModal({
                           {isMuted ? 'Muted' : 'Voice On'}
                         </span>
                       </div>
-                      <p className="text-[11px] text-zinc-500 mt-0.5">
+                      <p className="text-[11px] text-zinc-500 mt-0.5 leading-relaxed">
                         Automatically speak new replies aloud. Saved to your account.
                       </p>
                     </div>
@@ -860,7 +858,7 @@ export function SettingsModal({
                     auto-read mute status for supported devices.
                   </div>
                 ) : (
-                  <div className="rounded-xl bg-white/[0.02] border border-white/[0.08] p-4 space-y-4">
+                  <div className="rounded-xl bg-white/[0.02] border border-white/[0.08] p-3 sm:p-4 space-y-3.5 sm:space-y-4">
                     {/* Voice Quality Mode */}
                     <div className="space-y-2">
                       <span className="text-xs font-medium text-zinc-200 block">
@@ -896,6 +894,25 @@ export function SettingsModal({
                         ).map((option) => {
                           const selected =
                             !option.locked && effectiveVoiceMode === option.id;
+                          const badge = option.locked ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[10px] font-medium text-zinc-400 shrink-0">
+                              <Lock size={10} />
+                              <span>Locked</span>
+                            </span>
+                          ) : option.badge ? (
+                            <span
+                              className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono border shrink-0 ${
+                                !isVoiceV1Unlimited && remainingVoiceV1 <= 0
+                                  ? 'bg-red-500/15 border-red-500/30 text-red-300'
+                                  : !isVoiceV1Unlimited && remainingVoiceV1 <= 2
+                                    ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                                    : 'bg-white/[0.05] border-white/10 text-zinc-300'
+                              }`}
+                            >
+                              {option.badge}
+                            </span>
+                          ) : null;
+
                           return (
                             <button
                               key={option.id}
@@ -930,33 +947,18 @@ export function SettingsModal({
                                   : undefined
                               }
                             >
-                              <div className="flex items-center justify-between gap-1.5">
-                                <span className="text-xs font-semibold">
+                              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 sm:gap-x-1.5">
+                                <span className="text-xs font-semibold truncate">
                                   {option.title}
                                 </span>
-                                {option.locked ? (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[10px] font-medium text-zinc-400 shrink-0">
-                                    <Lock size={10} />
-                                    <span>Locked</span>
-                                  </span>
-                                ) : (
-                                  option.badge && (
-                                    <span
-                                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono border shrink-0 ${
-                                        !isVoiceV1Unlimited && remainingVoiceV1 <= 0
-                                          ? 'bg-red-500/15 border-red-500/30 text-red-300'
-                                          : !isVoiceV1Unlimited && remainingVoiceV1 <= 2
-                                            ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
-                                            : 'bg-white/[0.05] border-white/10 text-zinc-300'
-                                      }`}
-                                    >
-                                      {option.badge}
-                                    </span>
-                                  )
+                                {badge && (
+                                  <div className="row-span-2 sm:row-span-1 shrink-0 flex items-center justify-end">
+                                    {badge}
+                                  </div>
                                 )}
-                              </div>
-                              <div className="text-[11px] text-zinc-400 mt-0.5">
-                                {option.desc}
+                                <div className="col-start-1 sm:col-span-2 text-[11px] text-zinc-400">
+                                  {option.desc}
+                                </div>
                               </div>
                             </button>
                           );
@@ -966,7 +968,7 @@ export function SettingsModal({
 
                     {/* Active Persona Tone Card */}
                     <div
-                      className="rounded-xl px-3.5 py-2.5 border flex items-start gap-2.5"
+                      className="rounded-xl p-3 sm:px-3.5 sm:py-2.5 border flex items-start gap-2.5"
                       style={{
                         backgroundColor: `rgba(${r}, ${g}, ${b}, 0.08)`,
                         borderColor: `rgba(${r}, ${g}, ${b}, 0.25)`,
@@ -974,7 +976,7 @@ export function SettingsModal({
                     >
                       <PersonaSigil personaId={activePersonaId} size={18} className="mt-0.5 shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           <span className="text-xs font-semibold text-white">
                             {activePersona.name}
                           </span>
@@ -1029,7 +1031,7 @@ export function SettingsModal({
                             }}
                           />
                         </div>
-                        <p className="text-[11px] text-zinc-500">
+                        <p className="text-[11px] text-zinc-500 leading-relaxed">
                           Voice V1 is limited per user and automatically falls back to Device Voice if its limit is reached.
                         </p>
                       </div>
@@ -1041,10 +1043,10 @@ export function SettingsModal({
                       !activeVoiceNotice && (
                         <div
                           role="status"
-                          className="rounded-xl px-3.5 py-2.5 bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2"
+                          className="rounded-xl px-3.5 py-2.5 bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                         >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <AlertCircle size={14} className="shrink-0 text-amber-400" />
+                          <div className="flex items-start sm:items-center gap-2 min-w-0">
+                            <AlertCircle size={14} className="shrink-0 text-amber-400 mt-0.5 sm:mt-0" />
                             <span>
                               You have used all {voiceQuota.limit} Voice V1 plays. Spoken replies will use Device Voice.
                             </span>
@@ -1055,7 +1057,7 @@ export function SettingsModal({
                               stopPreview();
                               onUpdatePreferences({ voiceMode: 'browser' });
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-medium transition-colors cursor-pointer shrink-0"
+                            className="w-full sm:w-auto text-center px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-medium transition-colors cursor-pointer shrink-0"
                           >
                             Switch to Device Voice
                           </button>
@@ -1065,7 +1067,7 @@ export function SettingsModal({
                     {activeVoiceNotice && (
                       <div
                         role="alert"
-                        className="rounded-xl px-3.5 py-2.5 bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-start gap-2"
+                        className="rounded-xl p-3 sm:px-3.5 sm:py-2.5 bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-start gap-2"
                       >
                         <AlertCircle size={14} className="shrink-0 text-amber-400 mt-0.5" />
                         <div className="space-y-1.5 min-w-0 flex-1">
@@ -1090,7 +1092,7 @@ export function SettingsModal({
                                   onClearExternalVoiceNotice?.();
                                   onUpdatePreferences({ voiceMode: 'browser' });
                                 }}
-                                className="px-2 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-medium transition-colors cursor-pointer"
+                                className="px-2.5 py-1.5 sm:px-2 sm:py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-medium transition-colors cursor-pointer"
                               >
                                 Switch to Device Voice
                               </button>
@@ -1118,7 +1120,7 @@ export function SettingsModal({
                               groqVoiceId: isValidGroqVoiceId(val) ? val : null,
                             });
                           }}
-                          className="w-full bg-[#111116] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-white/30 cursor-pointer"
+                          className="w-full bg-[#111116] border border-white/10 rounded-xl px-3 py-2.5 sm:py-2 text-xs sm:text-sm text-white outline-none focus:border-white/30 cursor-pointer"
                         >
                           <option value="">
                             Persona Signature — {voiceProfile.groqVoiceId.charAt(0).toUpperCase() + voiceProfile.groqVoiceId.slice(1)} (Recommended)
@@ -1129,7 +1131,7 @@ export function SettingsModal({
                             </option>
                           ))}
                         </select>
-                        <p className="text-[11px] text-zinc-500 mt-1.5">
+                        <p className="text-[11px] text-zinc-500 mt-1.5 leading-relaxed">
                           Persona Signature automatically picks each personality&apos;s voice and vocal tone direction.
                         </p>
                       </div>
@@ -1151,7 +1153,7 @@ export function SettingsModal({
                               aiVoiceName: isValidAiVoiceName(val) ? val : null,
                             });
                           }}
-                          className="w-full bg-[#111116] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-white/30 cursor-pointer"
+                          className="w-full bg-[#111116] border border-white/10 rounded-xl px-3 py-2.5 sm:py-2 text-xs sm:text-sm text-white outline-none focus:border-white/30 cursor-pointer"
                         >
                           <option value="">
                             Persona Signature — {voiceProfile.aiVoiceName} (Recommended)
@@ -1162,7 +1164,7 @@ export function SettingsModal({
                             </option>
                           ))}
                         </select>
-                        <p className="text-[11px] text-zinc-500 mt-1.5">
+                        <p className="text-[11px] text-zinc-500 mt-1.5 leading-relaxed">
                           Persona Signature automatically switches voice, accent, and vocal tone for each personality.
                         </p>
                       </div>
@@ -1183,7 +1185,7 @@ export function SettingsModal({
                               voiceURI: e.target.value ? e.target.value : null,
                             });
                           }}
-                          className="w-full bg-[#111116] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-white/30 cursor-pointer"
+                          className="w-full bg-[#111116] border border-white/10 rounded-xl px-3 py-2.5 sm:py-2 text-xs sm:text-sm text-white outline-none focus:border-white/30 cursor-pointer"
                         >
                           <option value="">Auto — Match Persona (Recommended)</option>
                           {sortedVoices.map((voice) => (
@@ -1192,7 +1194,7 @@ export function SettingsModal({
                             </option>
                           ))}
                         </select>
-                        <p className="text-[11px] text-zinc-500 mt-1.5">
+                        <p className="text-[11px] text-zinc-500 mt-1.5 leading-relaxed">
                           Auto selects the closest built-in voice, accent, pitch, and pace for each persona.
                         </p>
                       </div>
@@ -1200,7 +1202,7 @@ export function SettingsModal({
 
                     {/* Speech Speed */}
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
                         <label htmlFor="settings-voice-rate" className="font-medium text-zinc-200">
                           Speech speed
                         </label>
@@ -1225,7 +1227,7 @@ export function SettingsModal({
                             voiceRateMultiplier: Number.parseFloat(e.target.value),
                           })
                         }
-                        className="w-full accent-white cursor-pointer"
+                        className="w-full h-6 sm:h-5 accent-white cursor-pointer"
                         style={{ accentColor: `rgb(${r}, ${g}, ${b})` }}
                       />
                     </div>
@@ -1233,7 +1235,7 @@ export function SettingsModal({
                     {/* Voice Pitch (Browser mode) */}
                     {effectiveVoiceMode === 'browser' && (
                       <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
                           <label htmlFor="settings-voice-pitch" className="font-medium text-zinc-200">
                             Voice pitch
                           </label>
@@ -1256,18 +1258,18 @@ export function SettingsModal({
                               voicePitchMultiplier: Number.parseFloat(e.target.value),
                             })
                           }
-                          className="w-full accent-white cursor-pointer"
+                          className="w-full h-6 sm:h-5 accent-white cursor-pointer"
                           style={{ accentColor: `rgb(${r}, ${g}, ${b})` }}
                         />
                       </div>
                     )}
 
                     {/* Preview & Reset */}
-                    <div className="pt-2 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
+                    <div className="pt-3 border-t border-white/[0.06] grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
                       <button
                         type="button"
                         onClick={handleTogglePreview}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white transition-all hover:brightness-110 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-semibold text-white transition-all hover:brightness-110 cursor-pointer"
                         style={{ backgroundColor: activePersona.secondaryColor }}
                       >
                         {isPreviewLoading ? (
@@ -1294,7 +1296,7 @@ export function SettingsModal({
                           stopPreview();
                           onResetVoicePreferences();
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-zinc-300 transition-colors cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-zinc-300 transition-colors cursor-pointer"
                       >
                         <RotateCcw size={12} />
                         <span>Reset Defaults</span>

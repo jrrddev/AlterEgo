@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.33-beta 12-15-2026
+### Design Improvements
+Cleaner Settings & Mobile Voice Layout
+- Simplified the settings icons by removing extra icon boxes and accents on both desktop and mobile
+- Made the Settings window wider on desktop and moved the Log out button to the bottom of the left menu
+- Improved the Voice settings layout on mobile with cleaner voice option cards, easier-to-tap controls, and balanced action buttons
+
 ## v1.3.32-beta 12-15-2026
 ### Design Improvements
 Unified Usage Limits in Sidebar & Chat Box

@@ -846,9 +846,9 @@ export default function ChatClientUI({
               onClick={() => openSettings('account')}
               title="Settings (Ctrl+,)"
               aria-label="Open settings"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-zinc-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs text-zinc-400 sm:text-zinc-300 hover:text-white bg-transparent sm:bg-white/[0.04] hover:bg-white/[0.06] sm:hover:bg-white/[0.08] border border-transparent sm:border-white/[0.08] transition-colors cursor-pointer"
             >
-              <Settings size={14} />
+              <Settings size={16} className="sm:w-3.5 sm:h-3.5" />
               <span className="hidden sm:inline">Settings</span>
             </button>
           </div>
