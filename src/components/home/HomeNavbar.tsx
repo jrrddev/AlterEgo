@@ -47,26 +47,15 @@ export function HomeNavbar({
       }}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-4">
-        {/* Brand + Live Persona LED */}
+        {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
           <AlterEgoLogo
             size={36}
             className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 transition-transform duration-300 group-hover:scale-[1.04]"
           />
-          <div className="flex items-center gap-2.5">
-            <span className="text-base sm:text-lg font-bold tracking-tight text-white">
-              AlterEgo
-            </span>
-            <span
-              className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border bg-black/50 text-[11px] font-medium text-zinc-300 transition-colors duration-500"
-              style={{ borderColor: `rgba(${r}, ${g}, ${b}, 0.28)` }}
-            >
-              <PersonaSigil personaId={activePersonaId} size={14} />
-              <span className="max-w-[115px] truncate">
-                {activePersona.name}
-              </span>
-            </span>
-          </div>
+          <span className="text-base sm:text-lg font-bold tracking-tight text-white">
+            AlterEgo
+          </span>
         </Link>
 
         {/* Desktop Nav */}

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.36-beta 12-15-2026
+### Design Improvements
+Cleaner Homepage Navigation Bar
+- Removed the persona indicator badge next to the AlterEgo logo in the homepage navigation bar
+
 ## v1.3.35-beta 12-15-2026
 ### Updates
 Simpler Browser Tab Titles
