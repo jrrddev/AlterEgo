@@ -1,5 +1,12 @@
 import type { PersonaId } from '@/lib/personas';
 
+export const VOICE_V1_QUOTA_LIMIT = 10;
+
+export interface VoiceQuota {
+  used: number;
+  limit: number;
+}
+
 // Studio AI Voice (Gemini TTS) remains locked by default to avoid paid API usage.
 export const AI_VOICE_UNLOCKED =
   process.env.NEXT_PUBLIC_ENABLE_AI_VOICE === 'true';

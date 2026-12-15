@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import Link from 'next/link';
 import {
+  AlertCircle,
   ArrowDown,
   ArrowUpRight,
   ChevronDown,
@@ -26,8 +27,9 @@ import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
 import { PersonaThinkingIndicator } from '@/components/PersonaThinkingIndicator';
 import { personaPreviewMeta, promptScenarios } from '@/components/home/personaShowcaseData';
 import { personas, personaList, PersonaId } from '@/lib/personas';
+import { VOICE_V1_QUOTA_LIMIT, type VoiceQuota } from '@/lib/personaVoices';
 import { modelList } from '@/lib/models';
-import { speechService } from '@/lib/speech';
+import { speechService, type VoiceNotice } from '@/lib/speech';
 import {
   getUserPreferencesServerSnapshot,
   getUserPreferencesSnapshot,
@@ -97,6 +99,7 @@ interface ChatApiError extends Error {
 interface ChatClientUIProps {
   userId: string;
   initialUsage: { sent: number; limit: number };
+  initialVoiceQuota?: VoiceQuota;
   userRole?: 'admin' | 'user';
   username?: string;
   createdAt?: string;
@@ -107,6 +110,7 @@ interface ChatClientUIProps {
 export default function ChatClientUI({
   userId,
   initialUsage,
+  initialVoiceQuota = { used: 0, limit: VOICE_V1_QUOTA_LIMIT },
   userRole = 'user',
   username,
   createdAt,
@@ -114,6 +118,8 @@ export default function ChatClientUI({
   hasServerVoicePreference = false,
 }: ChatClientUIProps) {
   const [usage, setUsage] = useState(initialUsage);
+  const [voiceQuota, setVoiceQuota] = useState<VoiceQuota>(initialVoiceQuota);
+  const [voiceNotice, setVoiceNotice] = useState<VoiceNotice | null>(null);
   const [currentUsername, setCurrentUsername] = useState(username || '');
   const userPrefs = useSyncExternalStore(
     subscribeUserPreferences,
@@ -382,6 +388,7 @@ export default function ChatClientUI({
     ) => {
       setLoadingAudioMessageId(null);
       setSpeakingMessageId(null);
+      setVoiceNotice(null);
       speechService.speak(content, {
         personaId,
         mode: userPrefs.voiceMode,
@@ -404,6 +411,8 @@ export default function ChatClientUI({
           setLoadingAudioMessageId((curr) => (curr === messageId ? null : curr));
           setSpeakingMessageId((curr) => (curr === messageId ? null : curr));
         },
+        onNotice: (notice) => setVoiceNotice(notice),
+        onQuotaUpdate: (quota) => setVoiceQuota(quota),
       });
     },
     [
@@ -1005,6 +1014,59 @@ export default function ChatClientUI({
               </div>
             )}
 
+            {voiceNotice && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-amber-950/35 border border-amber-500/30 text-xs text-amber-200"
+              >
+                <div className="flex items-start gap-2 min-w-0 flex-1">
+                  <AlertCircle size={14} className="shrink-0 text-amber-400 mt-0.5" />
+                  <div className="min-w-0">
+                    <span>{voiceNotice.message}</span>
+                    {voiceNotice.termsUrl && (
+                      <a
+                        href={voiceNotice.termsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ml-2 underline underline-offset-2 font-medium text-amber-300 hover:text-white"
+                      >
+                        Complete one-time activation
+                      </a>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {userPrefs.voiceMode === 'groq' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleUpdatePreferences({ voiceMode: 'browser' });
+                        setVoiceNotice(null);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-medium transition-colors cursor-pointer"
+                    >
+                      Switch to Device Voice
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openSettings('voice')}
+                    className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 font-medium transition-colors cursor-pointer"
+                  >
+                    Voice Settings
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVoiceNotice(null)}
+                    aria-label="Dismiss voice reminder"
+                    className="p-1 rounded-md text-amber-300/80 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              </div>
+            )}
+
             <ChatInput
               onSend={handleSend}
               isLoading={isLoading}
@@ -1042,6 +1104,10 @@ export default function ChatClientUI({
           preferences={userPrefs}
           onUpdatePreferences={handleUpdatePreferences}
           onResetVoicePreferences={handleResetVoicePreferences}
+          voiceQuota={voiceQuota}
+          onVoiceQuotaUpdate={setVoiceQuota}
+          externalVoiceNotice={voiceNotice}
+          onClearExternalVoiceNotice={() => setVoiceNotice(null)}
           currentChatMessageCount={savedMessageCount}
           historyLimit={HISTORY_LIMIT}
           onClearCurrentChat={handleConfirmClearChat}

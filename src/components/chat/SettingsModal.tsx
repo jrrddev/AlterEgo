@@ -39,6 +39,7 @@ import {
   isValidAiVoiceName,
   isValidGroqVoiceId,
   personaVoiceProfiles,
+  type VoiceQuota,
 } from '@/lib/personaVoices';
 import { speechService, type VoiceNotice } from '@/lib/speech';
 import type { UserPreferences, VoiceMode } from '@/lib/userPreferences';
@@ -61,6 +62,10 @@ interface SettingsModalProps {
   preferences: UserPreferences;
   onUpdatePreferences: (patch: Partial<UserPreferences>) => void;
   onResetVoicePreferences: () => void;
+  voiceQuota: VoiceQuota;
+  onVoiceQuotaUpdate: (quota: VoiceQuota) => void;
+  externalVoiceNotice?: VoiceNotice | null;
+  onClearExternalVoiceNotice?: () => void;
   currentChatMessageCount: number;
   historyLimit: number;
   onClearCurrentChat: () => Promise<void>;
@@ -132,6 +137,10 @@ export function SettingsModal({
   preferences,
   onUpdatePreferences,
   onResetVoicePreferences,
+  voiceQuota,
+  onVoiceQuotaUpdate,
+  externalVoiceNotice = null,
+  onClearExternalVoiceNotice,
   currentChatMessageCount,
   historyLimit,
   onClearCurrentChat,
@@ -189,6 +198,13 @@ export function SettingsModal({
     usage.limit > 0
       ? Math.min(100, Math.round((remainingQuota / usage.limit) * 100))
       : 0;
+  const isVoiceV1Unlimited = userRole === 'admin';
+  const remainingVoiceV1 = Math.max(0, voiceQuota.limit - voiceQuota.used);
+  const voiceV1Pct =
+    voiceQuota.limit > 0
+      ? Math.min(100, Math.round((remainingVoiceV1 / voiceQuota.limit) * 100))
+      : 0;
+  const activeVoiceNotice = voiceNotice ?? externalVoiceNotice;
 
   const stopPreview = useCallback(() => {
     speechService.stop();
@@ -341,6 +357,7 @@ export function SettingsModal({
     }
 
     setVoiceNotice(null);
+    onClearExternalVoiceNotice?.();
     speechService.speak(voiceProfile.previewLine, {
       personaId: activePersonaId,
       mode: effectiveVoiceMode,
@@ -360,6 +377,7 @@ export function SettingsModal({
         setIsPreviewSpeaking(false);
       },
       onNotice: (notice) => setVoiceNotice(notice),
+      onQuotaUpdate: (quota) => onVoiceQuotaUpdate(quota),
     });
   };
 
@@ -855,18 +873,23 @@ export function SettingsModal({
                               id: 'groq' as VoiceMode,
                               title: 'Voice V1',
                               desc: 'Fast expressive voices',
+                              badge: isVoiceV1Unlimited
+                                ? 'Unlimited'
+                                : `${remainingVoiceV1}/${voiceQuota.limit} left`,
                               locked: false,
                             },
                             {
                               id: 'browser' as VoiceMode,
                               title: 'Device Voice',
                               desc: 'Free built-in speech',
+                              badge: null,
                               locked: false,
                             },
                             {
                               id: 'ai' as VoiceMode,
                               title: 'Voice V2',
                               desc: 'Ultra neural voices',
+                              badge: null,
                               locked: !AI_VOICE_UNLOCKED,
                             },
                           ] as const
@@ -888,6 +911,7 @@ export function SettingsModal({
                                 if (option.locked) return;
                                 stopPreview();
                                 setVoiceNotice(null);
+                                onClearExternalVoiceNotice?.();
                                 onUpdatePreferences({ voiceMode: option.id });
                               }}
                               className={`text-left px-3 py-2.5 rounded-xl border transition-all ${
@@ -910,11 +934,25 @@ export function SettingsModal({
                                 <span className="text-xs font-semibold">
                                   {option.title}
                                 </span>
-                                {option.locked && (
+                                {option.locked ? (
                                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[10px] font-medium text-zinc-400 shrink-0">
                                     <Lock size={10} />
                                     <span>Locked</span>
                                   </span>
+                                ) : (
+                                  option.badge && (
+                                    <span
+                                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono border shrink-0 ${
+                                        !isVoiceV1Unlimited && remainingVoiceV1 <= 0
+                                          ? 'bg-red-500/15 border-red-500/30 text-red-300'
+                                          : !isVoiceV1Unlimited && remainingVoiceV1 <= 2
+                                            ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                                            : 'bg-white/[0.05] border-white/10 text-zinc-300'
+                                      }`}
+                                    >
+                                      {option.badge}
+                                    </span>
+                                  )
                                 )}
                               </div>
                               <div className="text-[11px] text-zinc-400 mt-0.5">
@@ -957,24 +995,107 @@ export function SettingsModal({
                       </div>
                     </div>
 
-                    {voiceNotice && (
+                    {effectiveVoiceMode === 'groq' && (
+                      <div className="rounded-xl bg-white/[0.025] border border-white/[0.08] p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-medium text-zinc-200">
+                            Voice V1 quota
+                          </span>
+                          <span
+                            className={`font-mono text-[11px] ${
+                              !isVoiceV1Unlimited && remainingVoiceV1 <= 0
+                                ? 'text-red-400'
+                                : !isVoiceV1Unlimited && remainingVoiceV1 <= 2
+                                  ? 'text-amber-400'
+                                  : 'text-zinc-200'
+                            }`}
+                          >
+                            {isVoiceV1Unlimited
+                              ? 'Unlimited'
+                              : `${remainingVoiceV1} / ${voiceQuota.limit} left`}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{
+                              width: isVoiceV1Unlimited ? '100%' : `${voiceV1Pct}%`,
+                              backgroundColor:
+                                !isVoiceV1Unlimited && remainingVoiceV1 <= 0
+                                  ? '#f87171'
+                                  : !isVoiceV1Unlimited && remainingVoiceV1 <= 2
+                                    ? '#fbbf24'
+                                    : `rgb(${r}, ${g}, ${b})`,
+                            }}
+                          />
+                        </div>
+                        <p className="text-[11px] text-zinc-500">
+                          Voice V1 is limited per user and automatically falls back to Device Voice if its limit is reached.
+                        </p>
+                      </div>
+                    )}
+
+                    {effectiveVoiceMode === 'groq' &&
+                      !isVoiceV1Unlimited &&
+                      remainingVoiceV1 <= 0 &&
+                      !activeVoiceNotice && (
+                        <div
+                          role="status"
+                          className="rounded-xl px-3.5 py-2.5 bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <AlertCircle size={14} className="shrink-0 text-amber-400" />
+                            <span>
+                              You have used all {voiceQuota.limit} Voice V1 plays. Spoken replies will use Device Voice.
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              stopPreview();
+                              onUpdatePreferences({ voiceMode: 'browser' });
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-medium transition-colors cursor-pointer shrink-0"
+                          >
+                            Switch to Device Voice
+                          </button>
+                        </div>
+                      )}
+
+                    {activeVoiceNotice && (
                       <div
                         role="alert"
                         className="rounded-xl px-3.5 py-2.5 bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-start gap-2"
                       >
                         <AlertCircle size={14} className="shrink-0 text-amber-400 mt-0.5" />
-                        <div className="space-y-1">
-                          <p>{voiceNotice.message}</p>
-                          {voiceNotice.termsUrl && (
-                            <a
-                              href={voiceNotice.termsUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-block underline underline-offset-2 font-medium text-amber-300 hover:text-white"
-                            >
-                              Complete one-time activation
-                            </a>
-                          )}
+                        <div className="space-y-1.5 min-w-0 flex-1">
+                          <p>{activeVoiceNotice.message}</p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {activeVoiceNotice.termsUrl && (
+                              <a
+                                href={activeVoiceNotice.termsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="underline underline-offset-2 font-medium text-amber-300 hover:text-white"
+                              >
+                                Complete one-time activation
+                              </a>
+                            )}
+                            {effectiveVoiceMode === 'groq' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  stopPreview();
+                                  setVoiceNotice(null);
+                                  onClearExternalVoiceNotice?.();
+                                  onUpdatePreferences({ voiceMode: 'browser' });
+                                }}
+                                className="px-2 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-medium transition-colors cursor-pointer"
+                              >
+                                Switch to Device Voice
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     )}

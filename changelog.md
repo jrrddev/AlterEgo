@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.31-beta 12-15-2026
+### Updates
+Voice V1 Quota & Limit Reminders
+- Added a limit of 10 Voice V1 plays per user account, with unlimited access for admins
+- Added a Voice V1 remaining count and quota bar inside Voice Settings
+- Added clear reminder notices in chat and Voice Settings if Voice V1 reaches its limit or becomes unavailable, with automatic fallback to Device Voice
+
 ## v1.3.30-beta 12-15-2026
 ### Updates
 100-Character Chat Message Limit

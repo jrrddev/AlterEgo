@@ -5,6 +5,7 @@ import {
   prepareTextForSpeech,
   type GeminiVoiceName,
   type GroqVoiceId,
+  type VoiceQuota,
 } from '@/lib/personaVoices';
 import type { VoiceMode } from '@/lib/userPreferences';
 
@@ -12,6 +13,7 @@ export interface VoiceNotice {
   message: string;
   code?: string;
   termsUrl?: string;
+  voiceQuota?: VoiceQuota;
 }
 
 export interface SpeakOptions {
@@ -29,6 +31,7 @@ export interface SpeakOptions {
   onStart?: () => void;
   onEnd?: () => void;
   onNotice?: (notice: VoiceNotice) => void;
+  onQuotaUpdate?: (quota: VoiceQuota) => void;
 }
 
 const MAX_AUDIO_CACHE_ENTRIES = 40;
@@ -385,14 +388,34 @@ export class SpeechService {
 
         if (!res.ok) {
           const errData = await res.json().catch(() => null);
-          if (errData?.error) {
-            options?.onNotice?.({
-              message: errData.error,
-              code: errData.code,
-              termsUrl: errData.termsUrl,
-            });
+          const parsedQuota =
+            errData?.voiceQuota &&
+            typeof errData.voiceQuota.used === 'number' &&
+            typeof errData.voiceQuota.limit === 'number'
+              ? (errData.voiceQuota as VoiceQuota)
+              : undefined;
+          if (parsedQuota) {
+            options?.onQuotaUpdate?.(parsedQuota);
           }
+          options?.onNotice?.({
+            message:
+              errData?.error ||
+              'Voice V1 is temporarily unavailable. Playing with Device Voice instead.',
+            code: errData?.code || 'voice_v1_unavailable',
+            termsUrl: errData?.termsUrl,
+            voiceQuota: parsedQuota,
+          });
           throw new Error(errData?.error || `TTS request failed (${res.status})`);
+        }
+
+        const usedHeader = res.headers.get('X-Voice-V1-Used');
+        const limitHeader = res.headers.get('X-Voice-V1-Limit');
+        if (usedHeader !== null && limitHeader !== null) {
+          const used = Number.parseInt(usedHeader, 10);
+          const limit = Number.parseInt(limitHeader, 10);
+          if (Number.isFinite(used) && Number.isFinite(limit)) {
+            options?.onQuotaUpdate?.({ used, limit });
+          }
         }
 
         const audioBlob = await res.blob();
@@ -401,6 +424,11 @@ export class SpeechService {
         }
 
         if (audioBlob.size === 0) {
+          options?.onNotice?.({
+            message:
+              'Voice V1 is temporarily unavailable. Playing with Device Voice instead.',
+            code: 'voice_v1_unavailable',
+          });
           throw new Error('TTS returned empty audio');
         }
 
@@ -423,6 +451,17 @@ export class SpeechService {
         }
         if (currentToken !== this.playbackToken) {
           return;
+        }
+        if (
+          err instanceof Error &&
+          !err.message.startsWith('TTS request failed') &&
+          !err.message.startsWith('TTS returned empty')
+        ) {
+          options?.onNotice?.({
+            message:
+              'Voice V1 is temporarily unavailable. Playing with Device Voice instead.',
+            code: 'voice_v1_unavailable',
+          });
         }
         options?.onLoadingChange?.(false);
         this.speakWithBrowserSpeech(spokenText, currentToken, options);

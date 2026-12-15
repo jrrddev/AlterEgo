@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
 import { personas, type PersonaId } from '@/lib/personas';
 import {
   AI_VOICE_UNLOCKED,
@@ -10,6 +11,13 @@ import {
   personaVoiceProfiles,
   prepareTextForSpeech,
 } from '@/lib/personaVoices';
+import {
+  getVoiceQuotaCookieOptions,
+  getVoiceV1Quota,
+  recordVoiceV1Use,
+  VOICE_QUOTA_COOKIE_NAME,
+  type VoiceQuota,
+} from '@/lib/voiceQuota';
 
 const GROQ_TTS_URL = 'https://api.groq.com/openai/v1/audio/speech';
 const GROQ_TTS_MODEL = 'canopylabs/orpheus-v1-english';
@@ -141,6 +149,9 @@ function stitchWavBuffers(buffers: Buffer[]): Buffer {
 
 async function synthesizeWithGroq(
   req: Request,
+  userId: string,
+  userRecord: Record<string, unknown> | null,
+  voiceQuota: VoiceQuota,
   spokenText: string,
   personaId: PersonaId,
   requestedVoiceName: unknown
@@ -151,7 +162,11 @@ async function synthesizeWithGroq(
 
   if (!groqKey) {
     return NextResponse.json(
-      { error: 'Groq API key is not configured.' },
+      {
+        error: 'Voice V1 is currently unavailable. Playing with Device Voice instead.',
+        code: 'voice_v1_unavailable',
+        voiceQuota,
+      },
       { status: 503 }
     );
   }
@@ -196,12 +211,41 @@ async function synthesizeWithGroq(
                 'One-time voice model terms acceptance is required in your API console to enable Voice V1.',
               code: 'model_terms_required',
               termsUrl: GROQ_TERMS_URL,
+              voiceQuota,
             },
             { status: 403 }
           );
         }
+        if (response.status === 429) {
+          return NextResponse.json(
+            {
+              error:
+                'Voice V1 is temporarily at its service limit. Playing with Device Voice instead — please try again shortly.',
+              code: 'voice_v1_rate_limited',
+              voiceQuota,
+            },
+            { status: 429 }
+          );
+        }
+        if (response.status >= 500) {
+          return NextResponse.json(
+            {
+              error:
+                'Voice V1 is temporarily unavailable. Playing with Device Voice instead.',
+              code: 'voice_v1_unavailable',
+              voiceQuota,
+            },
+            { status: 502 }
+          );
+        }
         return NextResponse.json(
-          { error: errPayload?.error?.message || 'Groq voice request failed.' },
+          {
+            error:
+              errPayload?.error?.message ||
+              'Voice V1 could not play this message. Playing with Device Voice instead.',
+            code: 'voice_v1_unavailable',
+            voiceQuota,
+          },
           { status: response.status }
         );
       }
@@ -209,7 +253,12 @@ async function synthesizeWithGroq(
       const arrayBuffer = await response.arrayBuffer();
       if (arrayBuffer.byteLength === 0) {
         return NextResponse.json(
-          { error: 'Groq voice returned empty audio.' },
+          {
+            error:
+              'Voice V1 is temporarily unavailable. Playing with Device Voice instead.',
+            code: 'voice_v1_unavailable',
+            voiceQuota,
+          },
           { status: 502 }
         );
       }
@@ -221,7 +270,12 @@ async function synthesizeWithGroq(
       }
       console.warn('Groq TTS request error:', err);
       return NextResponse.json(
-        { error: 'Unable to reach Groq voice service.' },
+        {
+          error:
+            'Voice V1 is temporarily unavailable. Playing with Device Voice instead.',
+          code: 'voice_v1_unavailable',
+          voiceQuota,
+        },
         { status: 502 }
       );
     } finally {
@@ -231,15 +285,29 @@ async function synthesizeWithGroq(
   }
 
   const finalWav = stitchWavBuffers(wavBuffers);
-  return new NextResponse(new Uint8Array(finalWav), {
+  const { quota: updatedQuota, cookieValue } = await recordVoiceV1Use(
+    userId,
+    voiceQuota,
+    userRecord
+  );
+
+  const res = new NextResponse(new Uint8Array(finalWav), {
     status: 200,
     headers: {
       'Content-Type': 'audio/wav',
       'Cache-Control': 'private, max-age=3600',
       'X-TTS-Provider': 'groq',
       'X-TTS-Voice': selectedVoice,
+      'X-Voice-V1-Used': String(updatedQuota.used),
+      'X-Voice-V1-Limit': String(updatedQuota.limit),
     },
   });
+  res.cookies.set(
+    VOICE_QUOTA_COOKIE_NAME,
+    cookieValue,
+    getVoiceQuotaCookieOptions()
+  );
+  return res;
 }
 
 async function synthesizeWithGemini(
@@ -384,8 +452,33 @@ export async function POST(req: Request) {
       );
     }
 
+    const { data: user } = await supabase
+      .from('app_users')
+      .select('*')
+      .eq('id', session.userId)
+      .single();
+
+    const userRecord =
+      user && typeof user === 'object' ? (user as Record<string, unknown>) : null;
+    const isAdmin = userRecord?.role === 'admin' || session.role === 'admin';
+    const voiceQuota = await getVoiceV1Quota(session.userId, userRecord);
+
+    if (!isAdmin && voiceQuota.used >= voiceQuota.limit) {
+      return NextResponse.json(
+        {
+          error: `You have used all ${voiceQuota.limit} Voice V1 plays. Playing with Device Voice instead.`,
+          code: 'voice_v1_quota_exceeded',
+          voiceQuota,
+        },
+        { status: 429 }
+      );
+    }
+
     return await synthesizeWithGroq(
       req,
+      session.userId,
+      userRecord,
+      voiceQuota,
       spokenText,
       personaId,
       requestedVoiceName
