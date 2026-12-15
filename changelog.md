@@ -2,10 +2,10 @@
 
 ## v1.3.29-beta 12-15-2026
 ### Updates
-Persona-Matched Voice Tone & Settings
-- Tuned distinct voice pitch, pace, and matching voice styles across all seven personas, from a gravelly detective and British Victorian lord to an energetic coach and calm Zen master
-- Added an active persona tone card and persona-specific sample line to Voice Settings previews
-- Added the Realistic AI Voice engine option in Voice Settings as a locked choice alongside the free Device Voice engine
+Expressive Persona Voices
+- Added fast, realistic spoken replies that automatically match each personality's voice and vocal tone
+- Tuned distinct delivery styles across all seven personas, from a gravelly detective and British Victorian lord to an energetic coach and calm Zen master
+- Updated Voice Settings with Fast AI Voice, free Device Voice, a locked Studio AI Voice tier, and a persona-styled voice preview
 
 ## v1.3.28-beta 12-15-2026
 ### Updates

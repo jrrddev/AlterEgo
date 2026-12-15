@@ -1,7 +1,37 @@
 import type { PersonaId } from '@/lib/personas';
 
+// Studio AI Voice (Gemini TTS) remains locked by default to avoid paid API usage.
 export const AI_VOICE_UNLOCKED =
   process.env.NEXT_PUBLIC_ENABLE_AI_VOICE === 'true';
+
+export type GroqVoiceId =
+  | 'austin'
+  | 'daniel'
+  | 'troy'
+  | 'autumn'
+  | 'diana'
+  | 'hannah';
+
+export interface GroqVoiceOption {
+  id: GroqVoiceId;
+  label: string;
+  character: string;
+}
+
+export const GROQ_VOICE_OPTIONS: GroqVoiceOption[] = [
+  { id: 'troy', label: 'Troy', character: 'Sharp, expressive male' },
+  { id: 'austin', label: 'Austin', character: 'Upbeat, energetic male' },
+  { id: 'daniel', label: 'Daniel', character: 'Calm, refined male' },
+  { id: 'hannah', label: 'Hannah', character: 'Youthful, expressive female' },
+  { id: 'diana', label: 'Diana', character: 'Clear, poised female' },
+  { id: 'autumn', label: 'Autumn', character: 'Warm, relaxed female' },
+];
+
+const GROQ_VOICE_SET = new Set<string>(GROQ_VOICE_OPTIONS.map((v) => v.id));
+
+export function isValidGroqVoiceId(value: unknown): value is GroqVoiceId {
+  return typeof value === 'string' && GROQ_VOICE_SET.has(value);
+}
 
 export type GeminiVoiceName =
   | 'Orus'
@@ -46,6 +76,8 @@ export function isValidAiVoiceName(value: unknown): value is GeminiVoiceName {
 
 export interface PersonaVoiceProfile {
   personaId: PersonaId;
+  groqVoiceId: GroqVoiceId;
+  groqDirection: string;
   aiVoiceName: GeminiVoiceName;
   toneLabel: string;
   toneDescription: string;
@@ -60,6 +92,8 @@ export interface PersonaVoiceProfile {
 export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
   sarcastic_mentor: {
     personaId: 'sarcastic_mentor',
+    groqVoiceId: 'troy',
+    groqDirection: '[sarcastic]',
     aiVoiceName: 'Orus',
     toneLabel: 'Dry & Deadpan',
     toneDescription: 'Sharp, wry, conversational delivery with subtle ironic pauses.',
@@ -73,6 +107,8 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
   },
   hype_coach: {
     personaId: 'hype_coach',
+    groqVoiceId: 'austin',
+    groqDirection: '[excited]',
     aiVoiceName: 'Fenrir',
     toneLabel: 'Energized & Booming',
     toneDescription: 'High-voltage pep-talk energy with punchy emphasis and momentum.',
@@ -86,6 +122,8 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
   },
   zen_master: {
     personaId: 'zen_master',
+    groqVoiceId: 'daniel',
+    groqDirection: '[calm]',
     aiVoiceName: 'Enceladus',
     toneLabel: 'Calm & Meditative',
     toneDescription: 'Soft, unhurried, peaceful cadence with gentle breathing space.',
@@ -99,6 +137,8 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
   },
   noir_detective: {
     personaId: 'noir_detective',
+    groqVoiceId: 'troy',
+    groqDirection: '[dramatic]',
     aiVoiceName: 'Algenib',
     toneLabel: 'Gravelly & Grit',
     toneDescription: 'Smoky 1940s private-eye drawl with deliberate, street-smart weight.',
@@ -112,6 +152,8 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
   },
   paranoid_conspiracist: {
     personaId: 'paranoid_conspiracist',
+    groqVoiceId: 'austin',
+    groqDirection: '[whisper]',
     aiVoiceName: 'Puck',
     toneLabel: 'Urgent & Hushed',
     toneDescription: 'Fast, wired, suspicious delivery as if glancing over a shoulder.',
@@ -125,6 +167,8 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
   },
   sassy_teen: {
     personaId: 'sassy_teen',
+    groqVoiceId: 'hannah',
+    groqDirection: '[sarcastic]',
     aiVoiceName: 'Leda',
     toneLabel: 'Youthful & Unimpressed',
     toneDescription: 'Casual, eye-rolling modern cadence with dry dramatic flair.',
@@ -138,6 +182,8 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
   },
   victorian_aristocrat: {
     personaId: 'victorian_aristocrat',
+    groqVoiceId: 'daniel',
+    groqDirection: '[formal]',
     aiVoiceName: 'Sadaltager',
     toneLabel: 'Posh & Refined',
     toneDescription: 'Theatrical 19th-century London aristocratic accent and poise.',
@@ -155,7 +201,7 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
  * Normalizes markdown, fenced code blocks, and URLs so TTS voices sound natural
  * instead of reading syntax characters aloud.
  */
-export function prepareTextForSpeech(rawText: string, maxChars = 1800): string {
+export function prepareTextForSpeech(rawText: string, maxChars = 1200): string {
   if (!rawText) return '';
 
   let cleaned = rawText
@@ -182,4 +228,65 @@ export function prepareTextForSpeech(rawText: string, maxChars = 1800): string {
 export function buildPersonaTtsPrompt(text: string, personaId: PersonaId): string {
   const profile = personaVoiceProfiles[personaId];
   return `Say ${profile.stylePrompt}:\n\n${text}`;
+}
+
+/**
+ * Splits speech text into natural sentence/clause chunks within Groq Orpheus's
+ * 200-character per-request limit and applies each persona's vocal direction tag.
+ */
+export function chunkTextForGroqOrpheus(
+  text: string,
+  personaId: PersonaId,
+  maxRequestChars = 190
+): string[] {
+  const direction = personaVoiceProfiles[personaId].groqDirection;
+  const maxContentLen = Math.max(60, maxRequestChars - direction.length - 1);
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const rawChunks: string[] = [];
+
+  let current = '';
+  const pushCurrent = () => {
+    if (current.trim()) {
+      rawChunks.push(current.trim());
+      current = '';
+    }
+  };
+
+  for (const sentence of sentences) {
+    if (sentence.length <= maxContentLen) {
+      if (!current) {
+        current = sentence;
+      } else if (current.length + 1 + sentence.length <= maxContentLen) {
+        current += ` ${sentence}`;
+      } else {
+        pushCurrent();
+        current = sentence;
+      }
+      continue;
+    }
+
+    // Split overly long sentences by words
+    pushCurrent();
+    const words = sentence.split(/\s+/);
+    for (const word of words) {
+      if (word.length > maxContentLen) {
+        if (current) pushCurrent();
+        rawChunks.push(word.slice(0, maxContentLen));
+        continue;
+      }
+      if (!current) {
+        current = word;
+      } else if (current.length + 1 + word.length <= maxContentLen) {
+        current += ` ${word}`;
+      } else {
+        pushCurrent();
+        current = word;
+      }
+    }
+  }
+  pushCurrent();
+
+  return rawChunks.map((chunk, idx) =>
+    idx === 0 ? `${direction} ${chunk}` : chunk
+  );
 }

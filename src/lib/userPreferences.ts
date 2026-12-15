@@ -2,13 +2,16 @@ import { personas, type PersonaId } from '@/lib/personas';
 import {
   AI_VOICE_UNLOCKED,
   isValidAiVoiceName,
+  isValidGroqVoiceId,
   type GeminiVoiceName,
+  type GroqVoiceId,
 } from '@/lib/personaVoices';
 
-export type VoiceMode = 'ai' | 'browser';
+export type VoiceMode = 'groq' | 'browser' | 'ai';
 
 export interface UserPreferences {
   voiceMode: VoiceMode;
+  groqVoiceId: GroqVoiceId | null;
   aiVoiceName: GeminiVoiceName | null;
   voiceURI: string | null;
   voiceRateMultiplier: number;
@@ -19,7 +22,8 @@ export interface UserPreferences {
 }
 
 export const DEFAULT_USER_PREFERENCES: UserPreferences = Object.freeze({
-  voiceMode: 'browser',
+  voiceMode: 'groq',
+  groqVoiceId: null,
   aiVoiceName: null,
   voiceURI: null,
   voiceRateMultiplier: 1.0,
@@ -57,8 +61,18 @@ function sanitizePreferences(rawObj: unknown): UserPreferences {
       ? (parsed.defaultPersonaId as PersonaId)
       : DEFAULT_USER_PREFERENCES.defaultPersonaId;
 
-  const voiceMode: VoiceMode =
-    AI_VOICE_UNLOCKED && parsed.voiceMode === 'ai' ? 'ai' : 'browser';
+  let voiceMode: VoiceMode = DEFAULT_USER_PREFERENCES.voiceMode;
+  if (parsed.voiceMode === 'browser') {
+    voiceMode = 'browser';
+  } else if (parsed.voiceMode === 'ai' && AI_VOICE_UNLOCKED) {
+    voiceMode = 'ai';
+  } else if (parsed.voiceMode === 'groq') {
+    voiceMode = 'groq';
+  }
+
+  const groqVoiceId = isValidGroqVoiceId(parsed.groqVoiceId)
+    ? parsed.groqVoiceId
+    : DEFAULT_USER_PREFERENCES.groqVoiceId;
 
   const aiVoiceName = isValidAiVoiceName(parsed.aiVoiceName)
     ? parsed.aiVoiceName
@@ -66,6 +80,7 @@ function sanitizePreferences(rawObj: unknown): UserPreferences {
 
   return {
     voiceMode,
+    groqVoiceId,
     aiVoiceName,
     voiceURI: typeof parsed.voiceURI === 'string' && parsed.voiceURI.length > 0 ? parsed.voiceURI : null,
     voiceRateMultiplier: clampMultiplier(parsed.voiceRateMultiplier, 0.7, 1.4, DEFAULT_USER_PREFERENCES.voiceRateMultiplier),
@@ -148,6 +163,7 @@ export function updateUserPreferences(
 export function resetVoicePreferences(userId: string): UserPreferences {
   return updateUserPreferences(userId, {
     voiceMode: DEFAULT_USER_PREFERENCES.voiceMode,
+    groqVoiceId: DEFAULT_USER_PREFERENCES.groqVoiceId,
     aiVoiceName: DEFAULT_USER_PREFERENCES.aiVoiceName,
     voiceURI: DEFAULT_USER_PREFERENCES.voiceURI,
     voiceRateMultiplier: DEFAULT_USER_PREFERENCES.voiceRateMultiplier,

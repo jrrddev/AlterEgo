@@ -4,12 +4,20 @@ import {
   personaVoiceProfiles,
   prepareTextForSpeech,
   type GeminiVoiceName,
+  type GroqVoiceId,
 } from '@/lib/personaVoices';
 import type { VoiceMode } from '@/lib/userPreferences';
+
+export interface VoiceNotice {
+  message: string;
+  code?: string;
+  termsUrl?: string;
+}
 
 export interface SpeakOptions {
   personaId?: PersonaId;
   mode?: VoiceMode;
+  groqVoiceId?: GroqVoiceId | null;
   aiVoiceName?: GeminiVoiceName | null;
   rateMultiplier?: number;
   pitchMultiplier?: number;
@@ -20,6 +28,7 @@ export interface SpeakOptions {
   onLoadingChange?: (loading: boolean) => void;
   onStart?: () => void;
   onEnd?: () => void;
+  onNotice?: (notice: VoiceNotice) => void;
 }
 
 const MAX_AUDIO_CACHE_ENTRIES = 40;
@@ -31,7 +40,8 @@ function clamp(value: number, min: number, max: number): number {
 export class SpeechService {
   private synth: SpeechSynthesis | null = null;
   private preferredVoiceURI: string | null = null;
-  private preferredVoiceMode: VoiceMode = 'browser';
+  private preferredVoiceMode: VoiceMode = 'groq';
+  private preferredGroqVoiceId: GroqVoiceId | null = null;
   private preferredAiVoiceName: GeminiVoiceName | null = null;
   private isMuted: boolean = true;
   private voiceListeners = new Set<() => void>();
@@ -82,6 +92,10 @@ export class SpeechService {
 
   public setPreferredVoiceMode(mode: VoiceMode): void {
     this.preferredVoiceMode = mode;
+  }
+
+  public setPreferredGroqVoiceId(voiceId: GroqVoiceId | null): void {
+    this.preferredGroqVoiceId = voiceId;
   }
 
   public setPreferredAiVoiceName(voiceName: GeminiVoiceName | null): void {
@@ -144,7 +158,6 @@ export class SpeechService {
   private getCachedAudioUrl(cacheKey: string): string | null {
     const existing = this.audioUrlCache.get(cacheKey);
     if (!existing) return null;
-    // Refresh insertion order for LRU behavior
     this.audioUrlCache.delete(cacheKey);
     this.audioUrlCache.set(cacheKey, existing);
     return existing;
@@ -207,7 +220,6 @@ export class SpeechService {
 
       const audio = new Audio(audioUrl);
       audio.playbackRate = clamp(playbackRate, 0.7, 1.5);
-      // Keep natural vocal timbre when adjusting speech speed
       if ('preservesPitch' in audio) {
         audio.preservesPitch = true;
       }
@@ -302,7 +314,14 @@ export class SpeechService {
     this.cleanupActivePlayback();
 
     const personaId: PersonaId = options?.personaId ?? 'sarcastic_mentor';
-    const mode: VoiceMode = options?.mode ?? this.preferredVoiceMode;
+    const requestedMode: VoiceMode = options?.mode ?? this.preferredVoiceMode;
+    const effectiveMode: VoiceMode =
+      requestedMode === 'ai' && !AI_VOICE_UNLOCKED ? 'browser' : requestedMode;
+
+    const groqVoiceId =
+      options?.groqVoiceId !== undefined
+        ? options.groqVoiceId
+        : this.preferredGroqVoiceId;
     const aiVoiceName =
       options?.aiVoiceName !== undefined
         ? options.aiVoiceName
@@ -310,8 +329,7 @@ export class SpeechService {
     const rateMultiplier = options?.rateMultiplier ?? options?.rate ?? 1.0;
 
     if (
-      !AI_VOICE_UNLOCKED ||
-      mode === 'browser' ||
+      effectiveMode === 'browser' ||
       typeof fetch === 'undefined' ||
       typeof Audio === 'undefined'
     ) {
@@ -320,8 +338,13 @@ export class SpeechService {
     }
 
     const profile = personaVoiceProfiles[personaId];
-    const effectiveVoice = aiVoiceName || profile.aiVoiceName;
-    const cacheKey = `${personaId}|${effectiveVoice}|${spokenText}`;
+    const provider = effectiveMode === 'ai' ? 'gemini' : 'groq';
+    const selectedVoice =
+      provider === 'gemini'
+        ? aiVoiceName || profile.aiVoiceName
+        : groqVoiceId || profile.groqVoiceId;
+
+    const cacheKey = `${provider}|${personaId}|${selectedVoice}|${spokenText}`;
     const cachedUrl = this.getCachedAudioUrl(cacheKey);
 
     if (cachedUrl) {
@@ -346,9 +369,13 @@ export class SpeechService {
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
           body: JSON.stringify({
+            provider,
             text: spokenText,
             personaId,
-            voiceName: aiVoiceName ?? undefined,
+            voiceName:
+              provider === 'gemini'
+                ? (aiVoiceName ?? undefined)
+                : (groqVoiceId ?? undefined),
           }),
         });
 
@@ -357,7 +384,15 @@ export class SpeechService {
         }
 
         if (!res.ok) {
-          throw new Error(`TTS request failed with status ${res.status}`);
+          const errData = await res.json().catch(() => null);
+          if (errData?.error) {
+            options?.onNotice?.({
+              message: errData.error,
+              code: errData.code,
+              termsUrl: errData.termsUrl,
+            });
+          }
+          throw new Error(errData?.error || `TTS request failed (${res.status})`);
         }
 
         const audioBlob = await res.blob();

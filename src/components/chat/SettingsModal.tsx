@@ -35,10 +35,12 @@ import { personas, personaList, type PersonaId } from '@/lib/personas';
 import {
   AI_VOICE_OPTIONS,
   AI_VOICE_UNLOCKED,
+  GROQ_VOICE_OPTIONS,
   isValidAiVoiceName,
+  isValidGroqVoiceId,
   personaVoiceProfiles,
 } from '@/lib/personaVoices';
-import { speechService } from '@/lib/speech';
+import { speechService, type VoiceNotice } from '@/lib/speech';
 import type { UserPreferences, VoiceMode } from '@/lib/userPreferences';
 
 export type SettingsTab = 'account' | 'voice' | 'chat';
@@ -165,6 +167,7 @@ export function SettingsModal({
   );
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [isPreviewSpeaking, setIsPreviewSpeaking] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<VoiceNotice | null>(null);
   const speechSupported = speechService.isSupported();
 
   // History clear state
@@ -320,9 +323,10 @@ export function SettingsModal({
 
   const personaMeta = personaPreviewMeta[activePersonaId];
   const voiceProfile = personaVoiceProfiles[activePersonaId];
-  const effectiveVoiceMode: VoiceMode = AI_VOICE_UNLOCKED
-    ? preferences.voiceMode
-    : 'browser';
+  const effectiveVoiceMode: VoiceMode =
+    preferences.voiceMode === 'ai' && !AI_VOICE_UNLOCKED
+      ? 'groq'
+      : preferences.voiceMode;
   const effectiveRate = Number(
     (personaMeta.rate * preferences.voiceRateMultiplier).toFixed(2)
   );
@@ -336,9 +340,11 @@ export function SettingsModal({
       return;
     }
 
+    setVoiceNotice(null);
     speechService.speak(voiceProfile.previewLine, {
       personaId: activePersonaId,
       mode: effectiveVoiceMode,
+      groqVoiceId: preferences.groqVoiceId,
       aiVoiceName: preferences.aiVoiceName,
       rateMultiplier: preferences.voiceRateMultiplier,
       pitchMultiplier: preferences.voicePitchMultiplier,
@@ -353,6 +359,7 @@ export function SettingsModal({
         setIsPreviewLoading(false);
         setIsPreviewSpeaking(false);
       },
+      onNotice: (notice) => setVoiceNotice(notice),
     });
   };
 
@@ -841,21 +848,25 @@ export function SettingsModal({
                       <span className="text-xs font-medium text-zinc-200 block">
                         Voice engine
                       </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {(
                           [
                             {
+                              id: 'groq' as VoiceMode,
+                              title: 'Groq AI Voice',
+                              desc: 'Fast expressive voices',
+                              locked: false,
+                            },
+                            {
                               id: 'browser' as VoiceMode,
                               title: 'Device Voice',
-                              desc: 'Free persona-tuned speech',
+                              desc: 'Free built-in speech',
                               locked: false,
                             },
                             {
                               id: 'ai' as VoiceMode,
-                              title: 'Realistic AI Voice',
-                              desc: AI_VOICE_UNLOCKED
-                                ? 'Natural persona-acted tone'
-                                : 'Studio persona voices',
+                              title: 'Studio AI Voice',
+                              desc: 'Premium voice tier',
                               locked: !AI_VOICE_UNLOCKED,
                             },
                           ] as const
@@ -870,12 +881,13 @@ export function SettingsModal({
                               aria-disabled={option.locked}
                               title={
                                 option.locked
-                                  ? 'Realistic AI Voice is currently locked'
+                                  ? 'Studio AI Voice is currently locked'
                                   : undefined
                               }
                               onClick={() => {
                                 if (option.locked) return;
                                 stopPreview();
+                                setVoiceNotice(null);
                                 onUpdatePreferences({ voiceMode: option.id });
                               }}
                               className={`text-left px-3 py-2.5 rounded-xl border transition-all ${
@@ -894,7 +906,7 @@ export function SettingsModal({
                                   : undefined
                               }
                             >
-                              <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center justify-between gap-1.5">
                                 <span className="text-xs font-semibold">
                                   {option.title}
                                 </span>
@@ -945,7 +957,62 @@ export function SettingsModal({
                       </div>
                     </div>
 
-                    {effectiveVoiceMode === 'ai' ? (
+                    {voiceNotice && (
+                      <div
+                        role="alert"
+                        className="rounded-xl px-3.5 py-2.5 bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-start gap-2"
+                      >
+                        <AlertCircle size={14} className="shrink-0 text-amber-400 mt-0.5" />
+                        <div className="space-y-1">
+                          <p>{voiceNotice.message}</p>
+                          {voiceNotice.termsUrl && (
+                            <a
+                              href={voiceNotice.termsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-block underline underline-offset-2 font-medium text-amber-300 hover:text-white"
+                            >
+                              Open Groq Console to accept terms
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {effectiveVoiceMode === 'groq' ? (
+                      <div>
+                        <label
+                          htmlFor="settings-groq-voice-select"
+                          className="text-xs font-medium text-zinc-200 block mb-1.5"
+                        >
+                          Voice character
+                        </label>
+                        <select
+                          id="settings-groq-voice-select"
+                          value={preferences.groqVoiceId ?? ''}
+                          onChange={(e) => {
+                            stopPreview();
+                            const val = e.target.value;
+                            onUpdatePreferences({
+                              groqVoiceId: isValidGroqVoiceId(val) ? val : null,
+                            });
+                          }}
+                          className="w-full bg-[#111116] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-white/30 cursor-pointer"
+                        >
+                          <option value="">
+                            Persona Signature — {voiceProfile.groqVoiceId.charAt(0).toUpperCase() + voiceProfile.groqVoiceId.slice(1)} (Recommended)
+                          </option>
+                          {GROQ_VOICE_OPTIONS.map((voice) => (
+                            <option key={voice.id} value={voice.id}>
+                              {voice.label} — {voice.character}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="text-[11px] text-zinc-500 mt-1.5">
+                          Persona Signature automatically picks each personality&apos;s voice and vocal tone direction.
+                        </p>
+                      </div>
+                    ) : effectiveVoiceMode === 'ai' ? (
                       <div>
                         <label
                           htmlFor="settings-ai-voice-select"

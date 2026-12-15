@@ -4,26 +4,25 @@ import { personas, type PersonaId } from '@/lib/personas';
 import {
   AI_VOICE_UNLOCKED,
   buildPersonaTtsPrompt,
+  chunkTextForGroqOrpheus,
   isValidAiVoiceName,
+  isValidGroqVoiceId,
   personaVoiceProfiles,
   prepareTextForSpeech,
 } from '@/lib/personaVoices';
-import { promptScenarios } from '@/components/home/personaShowcaseData';
 
-const TTS_MODELS = [
+const GROQ_TTS_URL = 'https://api.groq.com/openai/v1/audio/speech';
+const GROQ_TTS_MODEL = 'canopylabs/orpheus-v1-english';
+const GROQ_TERMS_URL =
+  'https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english';
+
+const GEMINI_TTS_MODELS = [
   { id: 'gemini-2.5-flash-preview-tts', supportsStylePrompt: true },
   { id: 'gemini-3.1-flash-tts-preview', supportsStylePrompt: true },
   { id: 'gemini-3.8-flash-tts', supportsStylePrompt: false },
 ] as const;
 
 const REQUEST_TIMEOUT_MS = 18_000;
-
-function isDemoScenarioText(personaId: PersonaId, rawText: string): boolean {
-  const normalized = rawText.trim();
-  return promptScenarios.some(
-    (scenario) => scenario.replies[personaId]?.trim() === normalized
-  );
-}
 
 function parsePcmMimeParams(mimeType: string): { sampleRate: number; channels: number } {
   const rateMatch = mimeType.match(/rate=(\d+)/i);
@@ -38,7 +37,7 @@ function parsePcmMimeParams(mimeType: string): { sampleRate: number; channels: n
 }
 
 /**
- * Wraps raw 16-bit little-endian signed PCM bytes in a standard 44-byte RIFF/WAVE header.
+ * Wraps raw little-endian signed PCM bytes in a standard 44-byte RIFF/WAVE header.
  */
 function pcmToWavBuffer(
   pcmData: Buffer,
@@ -54,8 +53,8 @@ function pcmToWavBuffer(
   header.writeUInt32LE(36 + pcmData.length, 4);
   header.write('WAVE', 8);
   header.write('fmt ', 12);
-  header.writeUInt32LE(16, 16); // PCM fmt chunk size
-  header.writeUInt16LE(1, 20); // PCM format tag
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
   header.writeUInt16LE(channels, 22);
   header.writeUInt32LE(sampleRate, 24);
   header.writeUInt32LE(byteRate, 28);
@@ -79,13 +78,281 @@ function toWavBuffer(base64Data: string, mimeType: string): Buffer {
   return pcmToWavBuffer(rawBuffer, sampleRate, channels, 16);
 }
 
+interface ParsedWav {
+  sampleRate: number;
+  channels: number;
+  bitsPerSample: number;
+  pcmData: Buffer;
+}
+
+function parseWavBuffer(wav: Buffer): ParsedWav | null {
+  if (wav.length < 44) return null;
+  if (wav.toString('ascii', 0, 4) !== 'RIFF' || wav.toString('ascii', 8, 12) !== 'WAVE') {
+    return null;
+  }
+
+  let sampleRate = 24000;
+  let channels = 1;
+  let bitsPerSample = 16;
+  let pcmData: Buffer | null = null;
+
+  let offset = 12;
+  while (offset + 8 <= wav.length) {
+    const chunkId = wav.toString('ascii', offset, offset + 4);
+    const chunkSize = wav.readUInt32LE(offset + 4);
+    const dataStart = offset + 8;
+    const dataEnd = Math.min(wav.length, dataStart + chunkSize);
+
+    if (chunkId === 'fmt ' && dataEnd - dataStart >= 16) {
+      channels = wav.readUInt16LE(dataStart + 2);
+      sampleRate = wav.readUInt32LE(dataStart + 4);
+      bitsPerSample = wav.readUInt16LE(dataStart + 14);
+    } else if (chunkId === 'data') {
+      pcmData = wav.subarray(dataStart, dataEnd);
+    }
+
+    offset = dataStart + chunkSize + (chunkSize % 2);
+  }
+
+  if (!pcmData) return null;
+  return { sampleRate, channels, bitsPerSample, pcmData };
+}
+
+function stitchWavBuffers(buffers: Buffer[]): Buffer {
+  if (buffers.length === 1) return buffers[0];
+
+  const parsedChunks = buffers
+    .map(parseWavBuffer)
+    .filter((item): item is ParsedWav => item !== null && item.pcmData.length > 0);
+
+  if (parsedChunks.length === 0) {
+    return buffers[0];
+  }
+
+  const first = parsedChunks[0];
+  const combinedPcm = Buffer.concat(parsedChunks.map((c) => c.pcmData));
+  return pcmToWavBuffer(
+    combinedPcm,
+    first.sampleRate,
+    first.channels,
+    first.bitsPerSample
+  );
+}
+
+async function synthesizeWithGroq(
+  req: Request,
+  spokenText: string,
+  personaId: PersonaId,
+  requestedVoiceName: unknown
+): Promise<NextResponse> {
+  const groqKey = (process.env.groq || process.env.GROQ_API_KEY)
+    ?.replace(/["'\r\n]/g, '')
+    .trim();
+
+  if (!groqKey) {
+    return NextResponse.json(
+      { error: 'Groq API key is not configured.' },
+      { status: 503 }
+    );
+  }
+
+  const profile = personaVoiceProfiles[personaId];
+  const selectedVoice = isValidGroqVoiceId(requestedVoiceName)
+    ? requestedVoiceName
+    : profile.groqVoiceId;
+
+  const chunks = chunkTextForGroqOrpheus(spokenText, personaId);
+  const wavBuffers: Buffer[] = [];
+
+  for (const chunk of chunks) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const onRequestAbort = () => controller.abort();
+    req.signal.addEventListener('abort', onRequestAbort, { once: true });
+
+    try {
+      const response = await fetch(GROQ_TTS_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${groqKey}`,
+          'Content-Type': 'application/json',
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: GROQ_TTS_MODEL,
+          voice: selectedVoice,
+          input: chunk,
+          response_format: 'wav',
+        }),
+      });
+
+      if (!response.ok) {
+        const errPayload = await response.json().catch(() => null);
+        const errCode = errPayload?.error?.code;
+        if (errCode === 'model_terms_required') {
+          return NextResponse.json(
+            {
+              error:
+                'Accept Canopy Labs Orpheus terms in your Groq Console to activate Groq AI Voice.',
+              code: 'model_terms_required',
+              termsUrl: GROQ_TERMS_URL,
+            },
+            { status: 403 }
+          );
+        }
+        return NextResponse.json(
+          { error: errPayload?.error?.message || 'Groq voice request failed.' },
+          { status: response.status }
+        );
+      }
+
+      const arrayBuffer = await response.arrayBuffer();
+      if (arrayBuffer.byteLength === 0) {
+        return NextResponse.json(
+          { error: 'Groq voice returned empty audio.' },
+          { status: 502 }
+        );
+      }
+
+      wavBuffers.push(Buffer.from(arrayBuffer));
+    } catch (err) {
+      if (req.signal.aborted) {
+        return new NextResponse(null, { status: 499 });
+      }
+      console.warn('Groq TTS request error:', err);
+      return NextResponse.json(
+        { error: 'Unable to reach Groq voice service.' },
+        { status: 502 }
+      );
+    } finally {
+      clearTimeout(timeoutId);
+      req.signal.removeEventListener('abort', onRequestAbort);
+    }
+  }
+
+  const finalWav = stitchWavBuffers(wavBuffers);
+  return new NextResponse(new Uint8Array(finalWav), {
+    status: 200,
+    headers: {
+      'Content-Type': 'audio/wav',
+      'Cache-Control': 'private, max-age=3600',
+      'X-TTS-Provider': 'groq',
+      'X-TTS-Voice': selectedVoice,
+    },
+  });
+}
+
+async function synthesizeWithGemini(
+  req: Request,
+  spokenText: string,
+  personaId: PersonaId,
+  requestedVoiceName: unknown
+): Promise<NextResponse> {
+  if (!AI_VOICE_UNLOCKED) {
+    return NextResponse.json(
+      { error: 'Gemini Studio Voice is currently locked.' },
+      { status: 403 }
+    );
+  }
+
+  const geminiKey = process.env.geminiAPIKey?.replace(/["'\r\n]/g, '').trim();
+  if (!geminiKey) {
+    return NextResponse.json(
+      { error: 'Voice service is not configured.' },
+      { status: 503 }
+    );
+  }
+
+  const profile = personaVoiceProfiles[personaId];
+  const selectedVoice = isValidAiVoiceName(requestedVoiceName)
+    ? requestedVoiceName
+    : profile.aiVoiceName;
+  const styledPrompt = buildPersonaTtsPrompt(spokenText, personaId);
+
+  for (const model of GEMINI_TTS_MODELS) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const onRequestAbort = () => controller.abort();
+    req.signal.addEventListener('abort', onRequestAbort, { once: true });
+
+    const modelText = model.supportsStylePrompt ? styledPrompt : spokenText;
+
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent?key=${geminiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: modelText }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName: selectedVoice,
+                  },
+                },
+              },
+            },
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        console.warn(`TTS model ${model.id} failed with status ${response.status}`);
+        continue;
+      }
+
+      const data = await response.json();
+      const parts = data?.candidates?.[0]?.content?.parts;
+      const audioPart = Array.isArray(parts)
+        ? parts.find((part: { inlineData?: { data?: string; mimeType?: string } }) =>
+            Boolean(part?.inlineData?.data)
+          )
+        : null;
+
+      const base64Audio = audioPart?.inlineData?.data;
+      const mimeType = audioPart?.inlineData?.mimeType || 'audio/wav';
+
+      if (!base64Audio) {
+        console.warn(`TTS model ${model.id} returned empty audio`);
+        continue;
+      }
+
+      const wavBuffer = toWavBuffer(base64Audio, mimeType);
+      return new NextResponse(new Uint8Array(wavBuffer), {
+        status: 200,
+        headers: {
+          'Content-Type': 'audio/wav',
+          'Cache-Control': 'private, max-age=3600',
+          'X-TTS-Provider': 'gemini',
+          'X-TTS-Voice': selectedVoice,
+        },
+      });
+    } catch (err) {
+      if (req.signal.aborted) {
+        return new NextResponse(null, { status: 499 });
+      }
+      console.warn(`TTS model ${model.id} error:`, err);
+    } finally {
+      clearTimeout(timeoutId);
+      req.signal.removeEventListener('abort', onRequestAbort);
+    }
+  }
+
+  return NextResponse.json(
+    { error: 'Unable to generate voice audio right now.' },
+    { status: 502 }
+  );
+}
+
 export async function POST(req: Request) {
   try {
-    if (!AI_VOICE_UNLOCKED) {
-      return NextResponse.json(
-        { error: 'Realistic AI voice is currently locked.' },
-        { status: 403 }
-      );
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await req.json().catch(() => null);
@@ -95,6 +362,7 @@ export async function POST(req: Request) {
 
     const rawText = typeof body.text === 'string' ? body.text : '';
     const personaIdRaw = typeof body.personaId === 'string' ? body.personaId : '';
+    const provider = body.provider === 'gemini' ? 'gemini' : 'groq';
     const requestedVoiceName = body.voiceName;
 
     if (!personaIdRaw || !(personaIdRaw in personas)) {
@@ -102,105 +370,25 @@ export async function POST(req: Request) {
     }
 
     const personaId = personaIdRaw as PersonaId;
-    const session = await getSession();
-    if (!session && !isDemoScenarioText(personaId, rawText)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const spokenText = prepareTextForSpeech(rawText);
     if (!spokenText) {
       return NextResponse.json({ error: 'Speech text is required' }, { status: 400 });
     }
 
-    const geminiKey = process.env.geminiAPIKey?.replace(/["'\r\n]/g, '').trim();
-    if (!geminiKey) {
-      return NextResponse.json(
-        { error: 'Voice service is not configured.' },
-        { status: 503 }
+    if (provider === 'gemini') {
+      return await synthesizeWithGemini(
+        req,
+        spokenText,
+        personaId,
+        requestedVoiceName
       );
     }
 
-    const profile = personaVoiceProfiles[personaId];
-    const selectedVoice = isValidAiVoiceName(requestedVoiceName)
-      ? requestedVoiceName
-      : profile.aiVoiceName;
-    const styledPrompt = buildPersonaTtsPrompt(spokenText, personaId);
-
-    for (const model of TTS_MODELS) {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-      const onRequestAbort = () => controller.abort();
-      req.signal.addEventListener('abort', onRequestAbort, { once: true });
-
-      const modelText = model.supportsStylePrompt ? styledPrompt : spokenText;
-
-      try {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent?key=${geminiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: modelText }] }],
-              generationConfig: {
-                responseModalities: ['AUDIO'],
-                speechConfig: {
-                  voiceConfig: {
-                    prebuiltVoiceConfig: {
-                      voiceName: selectedVoice,
-                    },
-                  },
-                },
-              },
-            }),
-          }
-        );
-
-        if (!response.ok) {
-          console.warn(`TTS model ${model.id} failed with status ${response.status}`);
-          continue;
-        }
-
-        const data = await response.json();
-        const parts = data?.candidates?.[0]?.content?.parts;
-        const audioPart = Array.isArray(parts)
-          ? parts.find((part: { inlineData?: { data?: string; mimeType?: string } }) =>
-              Boolean(part?.inlineData?.data)
-            )
-          : null;
-
-        const base64Audio = audioPart?.inlineData?.data;
-        const mimeType = audioPart?.inlineData?.mimeType || 'audio/wav';
-
-        if (!base64Audio) {
-          console.warn(`TTS model ${model.id} returned empty audio`);
-          continue;
-        }
-
-        const wavBuffer = toWavBuffer(base64Audio, mimeType);
-        return new NextResponse(new Uint8Array(wavBuffer), {
-          status: 200,
-          headers: {
-            'Content-Type': 'audio/wav',
-            'Cache-Control': 'private, max-age=3600',
-            'X-TTS-Voice': selectedVoice,
-          },
-        });
-      } catch (err) {
-        if (req.signal.aborted) {
-          return new NextResponse(null, { status: 499 });
-        }
-        console.warn(`TTS model ${model.id} error:`, err);
-      } finally {
-        clearTimeout(timeoutId);
-        req.signal.removeEventListener('abort', onRequestAbort);
-      }
-    }
-
-    return NextResponse.json(
-      { error: 'Unable to generate voice audio right now.' },
-      { status: 502 }
+    return await synthesizeWithGroq(
+      req,
+      spokenText,
+      personaId,
+      requestedVoiceName
     );
   } catch (error) {
     console.error('TTS API Error:', error);

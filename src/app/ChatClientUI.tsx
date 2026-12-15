@@ -193,6 +193,10 @@ export default function ChatClientUI({
   }, [userPrefs.voiceMode]);
 
   useEffect(() => {
+    speechService.setPreferredGroqVoiceId(userPrefs.groqVoiceId);
+  }, [userPrefs.groqVoiceId]);
+
+  useEffect(() => {
     speechService.setPreferredAiVoiceName(userPrefs.aiVoiceName);
   }, [userPrefs.aiVoiceName]);
 
@@ -381,6 +385,7 @@ export default function ChatClientUI({
       speechService.speak(content, {
         personaId,
         mode: userPrefs.voiceMode,
+        groqVoiceId: userPrefs.groqVoiceId,
         aiVoiceName: userPrefs.aiVoiceName,
         rateMultiplier: userPrefs.voiceRateMultiplier,
         pitchMultiplier: userPrefs.voicePitchMultiplier,
@@ -403,6 +408,7 @@ export default function ChatClientUI({
     },
     [
       userPrefs.aiVoiceName,
+      userPrefs.groqVoiceId,
       userPrefs.voiceMode,
       userPrefs.voicePitchMultiplier,
       userPrefs.voiceRateMultiplier,
