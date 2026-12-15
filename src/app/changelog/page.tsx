@@ -1,8 +1,13 @@
+import type { Metadata } from 'next';
 import fs from 'fs';
 import path from 'path';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { getSession } from '@/lib/auth';
+
+export const metadata: Metadata = {
+  title: 'Changelog',
+};
 
 export default async function ChangelogPage() {
   const session = await getSession();

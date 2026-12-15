@@ -1,9 +1,14 @@
+import type { Metadata } from 'next';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { ensureDailyMessageQuota } from '@/lib/quotaReset';
 import { getVoiceV1Quota } from '@/lib/voiceQuota';
 import ChatClientUI from '../ChatClientUI';
+
+export const metadata: Metadata = {
+  title: 'Chat',
+};
 
 export default async function ChatPage() {
   const session = await getSession();

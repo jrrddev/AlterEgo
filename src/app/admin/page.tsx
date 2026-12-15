@@ -1,8 +1,13 @@
+import type { Metadata } from 'next';
 import { supabase } from '@/lib/supabase';
 import { getSession } from '@/lib/auth';
 import { hydrateAdminUsers } from '@/app/actions';
 import { redirect } from 'next/navigation';
 import { AdminClientUI } from './AdminClientUI';
+
+export const metadata: Metadata = {
+  title: 'Admin',
+};
 
 export default async function AdminPage() {
   const session = await getSession();

@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { LoginClientUI } from './LoginClientUI';
 
 export const metadata: Metadata = {
-  title: 'Sign In | AlterEgo AI',
+  title: 'Login',
   description:
-    'Sign in to your AlterEgo account to chat with seven adaptive AI personalities.',
+    'Sign in to your AlterEgo account to chat with adaptive AI personalities.',
 };
 
 export default function LoginPage() {

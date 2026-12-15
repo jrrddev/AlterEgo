@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.35-beta 12-15-2026
+### Updates
+Simpler Browser Tab Titles
+- Updated the homepage tab title to stay clean without a fixed persona count
+- Added clear page-specific tab titles for Login, Chat, Admin, and Changelog
+
 ## v1.3.34-beta 12-15-2026
 ### Updates
 Daily Auto-Reset Quotas

@@ -19,9 +19,12 @@ const doto = Doto({
 });
 
 export const metadata: Metadata = {
-  title: "AlterEgo AI | Chat with 7 Distinct AI Personas",
+  title: {
+    default: "AlterEgo AI | Distinct AI Personas",
+    template: "%s | AlterEgo AI",
+  },
   description:
-    "Chat with seven unique AI personalities, matching color themes, spoken voice replies, and reliable backup servers.",
+    "Chat with distinct AI personalities, matching color themes, spoken voice replies, and reliable backup servers.",
 };
 
 export default function RootLayout({
