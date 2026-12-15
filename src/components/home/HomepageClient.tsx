@@ -812,7 +812,6 @@ export function HomepageClient({
           <div className="space-y-2 max-w-md">
             <div className="flex items-center gap-2.5">
               <AlterEgoLogo
-                personaId={activePersonaId}
                 size={24}
                 className="w-6 h-6 shrink-0"
               />

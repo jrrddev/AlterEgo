@@ -50,7 +50,6 @@ export function HomeNavbar({
         {/* Brand + Live Persona LED */}
         <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
           <AlterEgoLogo
-            personaId={activePersonaId}
             size={36}
             className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 transition-transform duration-300 group-hover:scale-[1.04]"
           />

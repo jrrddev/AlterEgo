@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.27-beta 12-15-2026
+### Design Improvements
+New Universal Brand Logo
+- Redesigned the AlterEgo logo into a clean, minimalist monochrome emblem for stronger brand recognition
+- Made the logo stay consistent across every personality theme instead of changing colors
+- Updated the app icon and browser tab icon to match the new universal logo
+
 ## v1.3.26-beta 12-15-2026
 ### New Features
 Workspace Settings Menu

@@ -540,7 +540,6 @@ export default function ChatClientUI({
             title="Back to Homepage"
           >
             <AlterEgoLogo
-              personaId={selectedPersonaId}
               size={30}
               className="w-[30px] h-[30px] shrink-0 transition-transform duration-200 group-hover:scale-[1.04]"
             />
