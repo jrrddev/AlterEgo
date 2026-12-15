@@ -299,10 +299,10 @@ export function SettingsModal({
       });
       return;
     }
-    if (newPassword.trim().length < 4) {
+    if (newPassword.trim().length < 8 || newPassword.length > 128) {
       setPasswordNotice({
         type: 'error',
-        message: 'New password must be at least 4 characters.',
+        message: 'New password must be between 8 and 128 characters.',
       });
       return;
     }
@@ -729,7 +729,7 @@ export function SettingsModal({
                       Password
                     </h3>
                     <p className="text-[11px] text-zinc-500 mt-0.5">
-                      Choose a password with at least 4 characters.
+                      Choose a password with at least 8 characters.
                     </p>
                   </div>
 
@@ -1123,7 +1123,8 @@ export function SettingsModal({
                         <div className="space-y-1.5 min-w-0 flex-1">
                           <p>{activeVoiceNotice.message}</p>
                           <div className="flex flex-wrap items-center gap-2">
-                            {activeVoiceNotice.termsUrl && (
+                            {activeVoiceNotice.termsUrl &&
+                              activeVoiceNotice.termsUrl.startsWith('https://') && (
                               <a
                                 href={activeVoiceNotice.termsUrl}
                                 target="_blank"

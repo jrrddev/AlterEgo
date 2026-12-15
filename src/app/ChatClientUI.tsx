@@ -294,9 +294,12 @@ export default function ChatClientUI({
     const fetchHistory = async () => {
       setIsHistoryLoading(true);
       try {
-        const res = await fetch(`/api/chat?personaId=${selectedPersonaId}`, {
-          signal: controller.signal,
-        });
+        const res = await fetch(
+          `/api/chat?personaId=${encodeURIComponent(selectedPersonaId)}`,
+          {
+            signal: controller.signal,
+          }
+        );
         if (res.ok) {
           const data = await res.json();
           if (!controller.signal.aborted) {
@@ -460,7 +463,7 @@ export default function ChatClientUI({
     }
 
     const messagePersonaId =
-      message.personaId && message.personaId in personas
+      message.personaId && Object.hasOwn(personas, message.personaId)
         ? (message.personaId as PersonaId)
         : selectedPersonaId;
     speakChatMessage(message.id, message.content, messagePersonaId, true);
@@ -567,7 +570,7 @@ export default function ChatClientUI({
     setConfirmClear(false);
     setMessages([]);
     try {
-      await fetch(`/api/chat?personaId=${targetPersonaId}`, {
+      await fetch(`/api/chat?personaId=${encodeURIComponent(targetPersonaId)}`, {
         method: 'DELETE',
       });
     } catch (err) {
@@ -1027,7 +1030,7 @@ export default function ChatClientUI({
                   <AlertCircle size={14} className="shrink-0 text-amber-400 mt-0.5" />
                   <div className="min-w-0">
                     <span>{voiceNotice.message}</span>
-                    {voiceNotice.termsUrl && (
+                    {voiceNotice.termsUrl && voiceNotice.termsUrl.startsWith('https://') && (
                       <a
                         href={voiceNotice.termsUrl}
                         target="_blank"

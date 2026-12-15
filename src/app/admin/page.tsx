@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { supabase } from '@/lib/supabase';
-import { getSession } from '@/lib/auth';
-import { hydrateAdminUsers } from '@/app/actions';
+import { getVerifiedUser } from '@/lib/auth';
+import { hydrateAdminUsers } from '@/lib/adminHydration';
+import { selectAllSafeUsers } from '@/lib/userQueries';
 import { redirect } from 'next/navigation';
 import { AdminClientUI } from './AdminClientUI';
 
@@ -10,45 +10,31 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  const session = await getSession();
+  const verified = await getVerifiedUser();
 
-  if (!session) {
+  if (!verified) {
     redirect('/login');
   }
 
-  const { data: currentUser } = await supabase
-    .from('app_users')
-    .select('id, username, role')
-    .eq('id', session.userId)
-    .single();
-
-  if (!currentUser) {
-    redirect('/login');
-  }
-
+  const currentUser = verified.user;
   if (currentUser.role !== 'admin') {
     redirect('/chat');
   }
 
-  // Fetch users securely server-side and hydrate daily message + voice quotas
-  const { data: users, error } = await supabase
-    .from('app_users')
-    .select('*')
-    .order('created_at', { ascending: false });
+  // Fetch users securely server-side without selecting password hashes
+  const { data: users, error } = await selectAllSafeUsers();
 
   if (error) {
     console.error('Failed to fetch users', error);
   }
 
-  const hydratedUsers = await hydrateAdminUsers(
-    (users || []) as Record<string, unknown>[]
-  );
+  const hydratedUsers = await hydrateAdminUsers(users);
 
   return (
     <AdminClientUI
       initialUsers={hydratedUsers}
-      currentAdminId={currentUser.id}
-      currentUsername={currentUser.username}
+      currentAdminId={String(currentUser.id)}
+      currentUsername={String(currentUser.username ?? '')}
     />
   );
 }

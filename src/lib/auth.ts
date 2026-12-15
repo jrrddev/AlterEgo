@@ -1,14 +1,15 @@
+import 'server-only';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
-
-const secretKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'default_secret';
-const key = new TextEncoder().encode(secretKey);
+import { getJwtSecretKey } from '@/lib/jwtSecret';
+import { selectSafeUserById } from '@/lib/userQueries';
 
 export interface SessionPayload {
   userId: string;
   username: string;
   role: 'admin' | 'user';
   messageLimit: number;
+  sessionVersion?: number;
 }
 
 export async function encrypt(payload: SessionPayload) {
@@ -16,12 +17,12 @@ export async function encrypt(payload: SessionPayload) {
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('7d')
-    .sign(key);
+    .sign(getJwtSecretKey());
 }
 
 export async function decrypt(input: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(input, key, {
+    const { payload } = await jwtVerify(input, getJwtSecretKey(), {
       algorithms: ['HS256'],
     });
     return payload as unknown as SessionPayload;
@@ -35,6 +36,33 @@ export async function getSession() {
   const session = cookieStore.get('session')?.value;
   if (!session) return null;
   return await decrypt(session);
+}
+
+export function isSessionVersionValid(
+  session: SessionPayload,
+  userRecord: Record<string, unknown>
+): boolean {
+  if ('session_version' in userRecord && typeof userRecord.session_version === 'number') {
+    return userRecord.session_version === (session.sessionVersion ?? 1);
+  }
+  return true;
+}
+
+export async function getVerifiedUser(): Promise<{
+  session: SessionPayload;
+  user: Record<string, unknown>;
+} | null> {
+  const session = await getSession();
+  if (!session || typeof session.userId !== 'string' || !session.userId) {
+    return null;
+  }
+
+  const user = await selectSafeUserById(session.userId);
+  if (!user || !isSessionVersionValid(session, user)) {
+    return null;
+  }
+
+  return { session, user };
 }
 
 export async function setSession(payload: SessionPayload) {

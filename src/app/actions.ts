@@ -1,145 +1,159 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { setSession, clearSession, getSession } from '@/lib/auth';
+import { setSession, clearSession, getVerifiedUser } from '@/lib/auth';
 import {
-  ensureDailyMessageQuota,
-  ensureDailyMessageQuotasBatch,
-  markMessageQuotaDay,
-} from '@/lib/quotaReset';
+  hydrateAdminUser,
+  hydrateAdminUsers,
+  type AdminUserRecord,
+} from '@/lib/adminHydration';
+import { recordAuditLog } from '@/lib/auditLog';
+import {
+  hashPassword,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  verifyPassword,
+} from '@/lib/password';
+import { markMessageQuotaDay } from '@/lib/quotaReset';
 import { getQuotaDayKey } from '@/lib/quotaSchedule';
+import { checkRateLimit, getClientIpFromHeaders } from '@/lib/rateLimit';
 import {
-  getVoiceV1Quota,
+  getSafeUserSelectColumns,
+  isMissingColumnError,
+  LEGACY_SAFE_USER_COLUMNS,
+  selectAllSafeUsers,
+  selectSafeUserById,
+  selectUserForLogin,
+} from '@/lib/userQueries';
+import {
   resetAllVoiceV1Quotas,
   resetVoiceV1Quota,
   setVoiceV1Quota,
   VOICE_V1_QUOTA_LIMIT,
 } from '@/lib/voiceQuota';
 
+export type { AdminUserRecord };
+
 const MAX_QUOTA_VALUE = 1_000_000;
 
-export interface AdminUserRecord {
-  id: string;
-  username: string;
-  role: 'admin' | 'user';
-  messages_sent: number;
-  message_limit: number;
-  voice_v1_used: number;
-  voice_v1_limit: number;
-  created_at?: string;
-}
-
-function toSafeAdminUserBase(
-  row: Record<string, unknown>,
-  messagesSent: number,
-  voiceUsed: number,
-  voiceLimit: number
-): AdminUserRecord {
-  const rawLimit = Number(row.message_limit);
-  return {
-    id: String(row.id ?? ''),
-    username: String(row.username ?? ''),
-    role: row.role === 'admin' ? 'admin' : 'user',
-    messages_sent: messagesSent,
-    message_limit: Number.isFinite(rawLimit) ? Math.max(0, Math.trunc(rawLimit)) : 0,
-    voice_v1_used: voiceUsed,
-    voice_v1_limit: voiceLimit,
-    created_at: typeof row.created_at === 'string' ? row.created_at : undefined,
-  };
-}
-
-export async function hydrateAdminUser(
-  row: Record<string, unknown>
-): Promise<AdminUserRecord> {
-  const userId = String(row.id ?? '');
-  const dailyQuota = await ensureDailyMessageQuota(userId, row, {
-    skipCookieCheck: true,
-  });
-  const voiceQuota = await getVoiceV1Quota(userId, row, {
-    includeCookie: false,
-  });
-  return toSafeAdminUserBase(
-    row,
-    dailyQuota.messagesSent,
-    voiceQuota.used,
-    voiceQuota.limit
-  );
-}
-
-export async function hydrateAdminUsers(
-  rows: Record<string, unknown>[]
-): Promise<AdminUserRecord[]> {
-  const dailyMap = await ensureDailyMessageQuotasBatch(rows);
-  return await Promise.all(
-    rows.map(async (row) => {
-      const userId = String(row.id ?? '');
-      const daily = dailyMap.get(userId);
-      const rawSent = Number(row.messages_sent);
-      const messagesSent =
-        daily?.messagesSent ??
-        (Number.isFinite(rawSent) ? Math.max(0, Math.trunc(rawSent)) : 0);
-      const voiceQuota = await getVoiceV1Quota(userId, row, {
-        includeCookie: false,
-      });
-      return toSafeAdminUserBase(
-        row,
-        messagesSent,
-        voiceQuota.used,
-        voiceQuota.limit
-      );
-    })
-  );
+async function requireVerifiedUser() {
+  return await getVerifiedUser();
 }
 
 async function requireAdmin() {
-  const session = await getSession();
-  if (!session) return null;
-
-  const { data: adminUser, error } = await supabase
-    .from('app_users')
-    .select('id, username, role')
-    .eq('id', session.userId)
-    .single();
-
-  if (error || !adminUser || adminUser.role !== 'admin') {
+  const verified = await getVerifiedUser();
+  if (!verified || verified.user.role !== 'admin') {
     return null;
   }
 
-  return { session, adminUser };
+  return {
+    session: verified.session,
+    adminUser: verified.user,
+  };
 }
 
 function isValidQuota(value: number): boolean {
   return Number.isInteger(value) && value >= 0 && value <= MAX_QUOTA_VALUE;
 }
 
+function isValidPassword(password: string): boolean {
+  return (
+    password.trim().length >= MIN_PASSWORD_LENGTH &&
+    password.length <= MAX_PASSWORD_LENGTH
+  );
+}
+
 export async function login(formData: FormData) {
-  const username = formData.get('username') as string;
-  const password = formData.get('password') as string;
+  const usernameRaw = formData.get('username');
+  const passwordRaw = formData.get('password');
+
+  if (typeof usernameRaw !== 'string' || typeof passwordRaw !== 'string') {
+    return { error: 'Username and password are required' };
+  }
+
+  const username = usernameRaw.trim();
+  const password = passwordRaw;
 
   if (!username || !password) {
     return { error: 'Username and password are required' };
   }
 
-  const { data, error } = await supabase
-    .from('app_users')
-    .select('*')
-    .eq('username', username)
-    .single();
+  const reqHeaders = await headers();
+  const clientIp = getClientIpFromHeaders(reqHeaders);
+  const ipLimit = checkRateLimit(`login:ip:${clientIp}`, 15, 15 * 60 * 1000);
+  const userLimit = checkRateLimit(
+    `login:user:${username.toLowerCase()}`,
+    8,
+    15 * 60 * 1000
+  );
 
-  if (error || !data || data.password !== password) {
+  if (!ipLimit.allowed || !userLimit.allowed) {
+    await recordAuditLog({
+      actorId: null,
+      action: 'login_rate_limited',
+      metadata: { username, ip: clientIp },
+    });
+    return { error: 'Too many login attempts. Please try again later.' };
+  }
+
+  const { data, error } = await selectUserForLogin(username);
+  const storedPassword = typeof data?.password === 'string' ? data.password : '';
+
+  if (error || !data || !storedPassword) {
+    await recordAuditLog({
+      actorId: null,
+      action: 'login_failed',
+      metadata: { username, ip: clientIp },
+    });
     return { error: 'Invalid username or password' };
   }
 
+  const { valid, needsRehash } = await verifyPassword(password, storedPassword);
+  if (!valid) {
+    await recordAuditLog({
+      actorId: String(data.id ?? '') || null,
+      action: 'login_failed',
+      metadata: { username, ip: clientIp },
+    });
+    return { error: 'Invalid username or password' };
+  }
+
+  const userId = String(data.id ?? '');
+  if (needsRehash && userId) {
+    try {
+      const upgradedHash = await hashPassword(password);
+      await supabase
+        .from('app_users')
+        .update({ password: upgradedHash })
+        .eq('id', userId);
+    } catch (err) {
+      console.error('Failed to upgrade legacy password hash:', err);
+    }
+  }
+
+  const role: 'admin' | 'user' = data.role === 'admin' ? 'admin' : 'user';
+  const sessionVersion =
+    typeof data.session_version === 'number' ? data.session_version : 1;
+
   await setSession({
-    userId: data.id,
-    username: data.username,
-    role: data.role,
-    messageLimit: data.message_limit,
+    userId,
+    username: String(data.username ?? username),
+    role,
+    messageLimit: Number(data.message_limit ?? 0),
+    sessionVersion,
   });
 
-  return { success: true, role: data.role };
+  await recordAuditLog({
+    actorId: userId || null,
+    action: 'login_success',
+    targetUserId: userId || null,
+    metadata: { ip: clientIp },
+  });
+
+  return { success: true, role };
 }
 
 export async function logout() {
@@ -148,8 +162,8 @@ export async function logout() {
 }
 
 export async function updateVoicePreference(isMuted: boolean) {
-  const session = await getSession();
-  if (!session) {
+  const verified = await requireVerifiedUser();
+  if (!verified) {
     return { error: 'Unauthorized' };
   }
 
@@ -160,13 +174,14 @@ export async function updateVoicePreference(isMuted: boolean) {
   const { error } = await supabase
     .from('app_users')
     .update({ voice_muted: isMuted })
-    .eq('id', session.userId);
+    .eq('id', verified.session.userId);
 
   if (error) {
-    if (error.code === '42703' || error.code === 'PGRST204') {
+    if (isMissingColumnError(error)) {
       return { success: true, persisted: 'local' as const };
     }
-    return { error: error.message };
+    console.error('Failed to update voice preference:', error);
+    return { error: 'Failed to update voice preference.' };
   }
 
   revalidatePath('/chat');
@@ -174,8 +189,8 @@ export async function updateVoicePreference(isMuted: boolean) {
 }
 
 export async function updateOwnProfile(usernameInput: string) {
-  const session = await getSession();
-  if (!session) {
+  const verified = await requireVerifiedUser();
+  if (!verified) {
     return { error: 'Unauthorized' };
   }
 
@@ -187,36 +202,47 @@ export async function updateOwnProfile(usernameInput: string) {
   const { data, error } = await supabase
     .from('app_users')
     .update({ username })
-    .eq('id', session.userId)
-    .select('id, username, role, message_limit')
+    .eq('id', verified.session.userId)
+    .select(getSafeUserSelectColumns())
     .single();
 
   if (error || !data) {
     if (error?.code === '23505') {
       return { error: 'That username is already taken.' };
     }
-    return { error: error?.message || 'Failed to update username.' };
+    console.error('Failed to update profile:', error);
+    return { error: 'Failed to update username.' };
   }
 
+  const updated = data as unknown as Record<string, unknown>;
   await setSession({
-    userId: data.id,
-    username: data.username,
-    role: data.role,
-    messageLimit: data.message_limit,
+    userId: String(updated.id ?? verified.session.userId),
+    username: String(updated.username ?? username),
+    role: updated.role === 'admin' ? 'admin' : 'user',
+    messageLimit: Number(updated.message_limit ?? 0),
+    sessionVersion:
+      typeof updated.session_version === 'number'
+        ? updated.session_version
+        : verified.session.sessionVersion ?? 1,
   });
 
   revalidatePath('/chat');
   revalidatePath('/admin');
-  return { success: true as const, username: data.username as string };
+  return { success: true as const, username: String(updated.username ?? username) };
 }
 
 export async function updateOwnPassword(input: {
   currentPassword: string;
   newPassword: string;
 }) {
-  const session = await getSession();
-  if (!session) {
+  const verified = await requireVerifiedUser();
+  if (!verified) {
     return { error: 'Unauthorized' };
+  }
+
+  const rl = checkRateLimit(`pwchange:${verified.session.userId}`, 5, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return { error: 'Too many password change attempts. Please try again later.' };
   }
 
   const currentPassword =
@@ -228,21 +254,29 @@ export async function updateOwnPassword(input: {
     return { error: 'Current password is required.' };
   }
 
-  if (newPassword.trim().length < 4 || newPassword.length > 128) {
-    return { error: 'New password must be between 4 and 128 characters.' };
+  if (!isValidPassword(newPassword)) {
+    return {
+      error: `New password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`,
+    };
   }
 
   const { data: user, error: fetchError } = await supabase
     .from('app_users')
     .select('password')
-    .eq('id', session.userId)
+    .eq('id', verified.session.userId)
     .single();
 
-  if (fetchError || !user) {
+  if (fetchError || !user || typeof user.password !== 'string') {
     return { error: 'Failed to verify account credentials.' };
   }
 
-  if (user.password !== currentPassword) {
+  const { valid } = await verifyPassword(currentPassword, user.password);
+  if (!valid) {
+    await recordAuditLog({
+      actorId: verified.session.userId,
+      action: 'password_change_failed',
+      targetUserId: verified.session.userId,
+    });
     return { error: 'Current password is incorrect.' };
   }
 
@@ -250,31 +284,61 @@ export async function updateOwnPassword(input: {
     return { error: 'New password must be different from your current password.' };
   }
 
+  const hashedNewPassword = await hashPassword(newPassword);
+  const currentVersion =
+    typeof verified.user.session_version === 'number'
+      ? verified.user.session_version
+      : null;
+  const nextVersion = currentVersion !== null ? currentVersion + 1 : undefined;
+
+  const updates: Record<string, unknown> = { password: hashedNewPassword };
+  if (nextVersion !== undefined) {
+    updates.session_version = nextVersion;
+  }
+
   const { error } = await supabase
     .from('app_users')
-    .update({ password: newPassword })
-    .eq('id', session.userId);
+    .update(updates)
+    .eq('id', verified.session.userId);
 
   if (error) {
-    return { error: error.message || 'Failed to update password.' };
+    console.error('Failed to update password:', error);
+    return { error: 'Failed to update password.' };
   }
+
+  if (nextVersion !== undefined) {
+    await setSession({
+      userId: verified.session.userId,
+      username: String(verified.user.username ?? verified.session.username),
+      role: verified.user.role === 'admin' ? 'admin' : 'user',
+      messageLimit: Number(verified.user.message_limit ?? verified.session.messageLimit),
+      sessionVersion: nextVersion,
+    });
+  }
+
+  await recordAuditLog({
+    actorId: verified.session.userId,
+    action: 'password_changed',
+    targetUserId: verified.session.userId,
+  });
 
   return { success: true as const };
 }
 
 export async function clearAllOwnChatHistory() {
-  const session = await getSession();
-  if (!session) {
+  const verified = await requireVerifiedUser();
+  if (!verified) {
     return { error: 'Unauthorized' };
   }
 
   const { error } = await supabase
     .from('chat_messages')
     .delete()
-    .eq('user_id', session.userId);
+    .eq('user_id', verified.session.userId);
 
   if (error) {
-    return { error: error.message || 'Failed to clear chat history.' };
+    console.error('Failed to clear chat history:', error);
+    return { error: 'Failed to clear chat history.' };
   }
 
   revalidatePath('/chat');
@@ -287,42 +351,61 @@ export async function adminCreateUser(formData: FormData) {
     return { error: 'Unauthorized' };
   }
 
-  const username = String(formData.get('username') ?? '').trim();
-  const password = String(formData.get('password') ?? '');
-  const limit = Number.parseInt(String(formData.get('limit') ?? ''), 10);
+  const usernameRaw = formData.get('username');
+  const passwordRaw = formData.get('password');
+  const limitRaw = formData.get('limit');
   const voiceLimitRaw = formData.get('voiceLimit');
+  const roleRaw = formData.get('role');
+
+  const username = typeof usernameRaw === 'string' ? usernameRaw.trim() : '';
+  const password = typeof passwordRaw === 'string' ? passwordRaw : '';
+  const limit = Number.parseInt(typeof limitRaw === 'string' ? limitRaw : '', 10);
   const voiceLimit =
-    voiceLimitRaw === null || String(voiceLimitRaw).trim() === ''
+    voiceLimitRaw === null ||
+    (typeof voiceLimitRaw === 'string' && voiceLimitRaw.trim() === '')
       ? VOICE_V1_QUOTA_LIMIT
-      : Number.parseInt(String(voiceLimitRaw), 10);
-  const roleRaw = String(formData.get('role') ?? 'user');
-  const role = roleRaw === 'admin' ? 'admin' : 'user';
+      : Number.parseInt(typeof voiceLimitRaw === 'string' ? voiceLimitRaw : '', 10);
+  const roleStr = typeof roleRaw === 'string' ? roleRaw : 'user';
+  const role = roleStr === 'admin' ? 'admin' : 'user';
 
   if (
     !username ||
     username.length > 64 ||
-    password.trim().length === 0 ||
+    !isValidPassword(password) ||
     !isValidQuota(limit) ||
     !isValidQuota(voiceLimit) ||
-    (roleRaw !== 'admin' && roleRaw !== 'user')
+    (roleStr !== 'admin' && roleStr !== 'user')
   ) {
-    return { error: 'Please provide a valid username, password, role, and quota.' };
+    return {
+      error: `Please provide a valid username, password (${MIN_PASSWORD_LENGTH}-${MAX_PASSWORD_LENGTH} characters), role, and quota.`,
+    };
   }
 
-  const { data, error } = await supabase
+  const hashedPassword = await hashPassword(password);
+
+  let { data, error } = await supabase
     .from('app_users')
-    .insert([{ username, password, role, message_limit: limit }])
-    .select('*')
+    .insert([{ username, password: hashedPassword, role, message_limit: limit }])
+    .select(getSafeUserSelectColumns())
     .single();
+
+  if (error && isMissingColumnError(error)) {
+    ({ data, error } = await supabase
+      .from('app_users')
+      .insert([{ username, password: hashedPassword, role, message_limit: limit }])
+      .select(LEGACY_SAFE_USER_COLUMNS)
+      .single());
+  }
 
   if (error || !data) {
     if (error?.code === '23505') {
       return { error: 'That username is already taken.' };
     }
-    return { error: error?.message || 'Failed to create user.' };
+    console.error('Failed to create user:', error);
+    return { error: 'Failed to create user.' };
   }
 
-  const createdRow = data as Record<string, unknown>;
+  const createdRow = data as unknown as Record<string, unknown>;
   const createdId = String(createdRow.id ?? '');
   const today = getQuotaDayKey();
   markMessageQuotaDay(createdId, today);
@@ -333,6 +416,13 @@ export async function adminCreateUser(formData: FormData) {
       .eq('id', createdId);
   }
   await setVoiceV1Quota(createdId, { used: 0, limit: voiceLimit }, createdRow);
+
+  await recordAuditLog({
+    actorId: auth.session.userId,
+    action: 'admin_create_user',
+    targetUserId: createdId,
+    metadata: { username, role, limit, voiceLimit },
+  });
 
   revalidatePath('/admin');
   return { success: true, user: await hydrateAdminUser(createdRow) };
@@ -349,18 +439,21 @@ export async function adminResetUserQuota(userId: string) {
   }
 
   const today = getQuotaDayKey();
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from('app_users')
     .update({ messages_sent: 0 })
-    .eq('id', userId)
-    .select('*')
-    .single();
+    .eq('id', userId);
 
-  if (error || !data) {
-    return { error: error?.message || 'Failed to reset user quota.' };
+  if (error) {
+    console.error('Failed to reset user quota:', error);
+    return { error: 'Failed to reset user quota.' };
   }
 
-  const updatedRow = data as Record<string, unknown>;
+  const updatedRow = await selectSafeUserById(userId);
+  if (!updatedRow) {
+    return { error: 'User not found.' };
+  }
+
   if ('quota_reset_date' in updatedRow) {
     await supabase
       .from('app_users')
@@ -368,6 +461,12 @@ export async function adminResetUserQuota(userId: string) {
       .eq('id', userId);
   }
   markMessageQuotaDay(userId, today);
+
+  await recordAuditLog({
+    actorId: auth.session.userId,
+    action: 'admin_reset_message_quota',
+    targetUserId: userId,
+  });
 
   revalidatePath('/admin');
   revalidatePath('/chat');
@@ -384,18 +483,18 @@ export async function adminResetUserVoiceQuota(userId: string) {
     return { error: 'Invalid user ID.' };
   }
 
-  const { data, error } = await supabase
-    .from('app_users')
-    .select('*')
-    .eq('id', userId)
-    .single();
-
-  if (error || !data) {
-    return { error: error?.message || 'User not found.' };
+  const userRow = await selectSafeUserById(userId);
+  if (!userRow) {
+    return { error: 'User not found.' };
   }
 
-  const userRow = data as Record<string, unknown>;
   await resetVoiceV1Quota(userId, userRow);
+
+  await recordAuditLog({
+    actorId: auth.session.userId,
+    action: 'admin_reset_voice_quota',
+    targetUserId: userId,
+  });
 
   revalidatePath('/admin');
   revalidatePath('/chat');
@@ -409,23 +508,36 @@ export async function adminUpdateUserQuota(userId: string, messageLimit: number)
   }
 
   if (typeof userId !== 'string' || userId.trim().length === 0 || !isValidQuota(messageLimit)) {
-    return { error: `Max quota must be a whole number between 0 and ${MAX_QUOTA_VALUE.toLocaleString()}.` };
+    return {
+      error: `Max quota must be a whole number between 0 and ${MAX_QUOTA_VALUE.toLocaleString()}.`,
+    };
   }
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from('app_users')
     .update({ message_limit: messageLimit })
-    .eq('id', userId)
-    .select('*')
-    .single();
+    .eq('id', userId);
 
-  if (error || !data) {
-    return { error: error?.message || 'Failed to update max quota.' };
+  if (error) {
+    console.error('Failed to update max quota:', error);
+    return { error: 'Failed to update max quota.' };
   }
+
+  const updatedRow = await selectSafeUserById(userId);
+  if (!updatedRow) {
+    return { error: 'User not found.' };
+  }
+
+  await recordAuditLog({
+    actorId: auth.session.userId,
+    action: 'admin_update_message_quota',
+    targetUserId: userId,
+    metadata: { messageLimit },
+  });
 
   revalidatePath('/admin');
   revalidatePath('/chat');
-  return { success: true, user: await hydrateAdminUser(data as Record<string, unknown>) };
+  return { success: true, user: await hydrateAdminUser(updatedRow) };
 }
 
 export interface AdminUpdateUserSettingsInput {
@@ -445,8 +557,8 @@ export async function adminUpdateUserSettings(input: AdminUpdateUserSettingsInpu
     return { error: 'Unauthorized' };
   }
 
-  const userId = typeof input.userId === 'string' ? input.userId.trim() : '';
-  const username = typeof input.username === 'string' ? input.username.trim() : '';
+  const userId = typeof input?.userId === 'string' ? input.userId.trim() : '';
+  const username = typeof input?.username === 'string' ? input.username.trim() : '';
 
   if (!userId) {
     return { error: 'Invalid user ID.' };
@@ -466,45 +578,67 @@ export async function adminUpdateUserSettings(input: AdminUpdateUserSettingsInpu
     (input.voiceUsed !== undefined && !isValidQuota(input.voiceUsed)) ||
     (input.voiceLimit !== undefined && !isValidQuota(input.voiceLimit))
   ) {
-    return { error: `Quota values must be whole numbers between 0 and ${MAX_QUOTA_VALUE.toLocaleString()}.` };
+    return {
+      error: `Quota values must be whole numbers between 0 and ${MAX_QUOTA_VALUE.toLocaleString()}.`,
+    };
   }
 
   if (userId === auth.session.userId && input.role !== 'admin') {
     return { error: 'You cannot remove your own admin role.' };
   }
 
-  const updates: {
-    username: string;
-    role: 'admin' | 'user';
-    message_limit: number;
-    messages_sent: number;
-    password?: string;
-  } = {
+  const existingRow = await selectSafeUserById(userId);
+  if (!existingRow) {
+    return { error: 'User not found.' };
+  }
+
+  const updates: Record<string, unknown> = {
     username,
     role: input.role,
     message_limit: input.messageLimit,
     messages_sent: input.messagesSent,
   };
 
+  let passwordChanged = false;
   if (typeof input.newPassword === 'string' && input.newPassword.trim().length > 0) {
-    updates.password = input.newPassword;
+    if (!isValidPassword(input.newPassword)) {
+      return {
+        error: `New password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`,
+      };
+    }
+    updates.password = await hashPassword(input.newPassword);
+    passwordChanged = true;
   }
 
-  const { data, error } = await supabase
+  const roleChanged = existingRow.role !== input.role;
+  let nextVersion: number | undefined;
+  if ((passwordChanged || roleChanged) && 'session_version' in existingRow) {
+    const currentVersion =
+      typeof existingRow.session_version === 'number'
+        ? existingRow.session_version
+        : 1;
+    nextVersion = currentVersion + 1;
+    updates.session_version = nextVersion;
+  }
+
+  const { error } = await supabase
     .from('app_users')
     .update(updates)
-    .eq('id', userId)
-    .select('*')
-    .single();
+    .eq('id', userId);
 
-  if (error || !data) {
-    if (error?.code === '23505') {
+  if (error) {
+    if (error.code === '23505') {
       return { error: 'That username is already taken.' };
     }
-    return { error: error?.message || 'Failed to update user settings.' };
+    console.error('Failed to update user settings:', error);
+    return { error: 'Failed to update user settings.' };
   }
 
-  const updatedRow = data as Record<string, unknown>;
+  const updatedRow = await selectSafeUserById(userId);
+  if (!updatedRow) {
+    return { error: 'Failed to reload updated user.' };
+  }
+
   const today = getQuotaDayKey();
   markMessageQuotaDay(userId, today);
   if ('quota_reset_date' in updatedRow) {
@@ -524,12 +658,31 @@ export async function adminUpdateUserSettings(input: AdminUpdateUserSettingsInpu
 
   if (userId === auth.session.userId) {
     await setSession({
-      userId: data.id,
-      username: data.username,
-      role: data.role,
-      messageLimit: data.message_limit,
+      userId: String(updatedRow.id ?? userId),
+      username: String(updatedRow.username ?? username),
+      role: updatedRow.role === 'admin' ? 'admin' : 'user',
+      messageLimit: Number(updatedRow.message_limit ?? input.messageLimit),
+      sessionVersion:
+        nextVersion ??
+        (typeof updatedRow.session_version === 'number'
+          ? updatedRow.session_version
+          : auth.session.sessionVersion ?? 1),
     });
   }
+
+  await recordAuditLog({
+    actorId: auth.session.userId,
+    action: 'admin_update_user_settings',
+    targetUserId: userId,
+    metadata: {
+      username,
+      role: input.role,
+      messageLimit: input.messageLimit,
+      messagesSent: input.messagesSent,
+      passwordChanged,
+      roleChanged,
+    },
+  });
 
   revalidatePath('/admin');
   revalidatePath('/chat');
@@ -543,18 +696,22 @@ export async function adminResetAllMessageQuotas() {
   }
 
   const today = getQuotaDayKey();
-  const { data: updatedRows, error } = await supabase
+  const { error } = await supabase
     .from('app_users')
     .update({ messages_sent: 0 })
-    .gte('messages_sent', 0)
-    .select('*')
-    .order('created_at', { ascending: false });
+    .gte('messages_sent', 0);
 
-  if (error || !updatedRows) {
-    return { error: error?.message || 'Failed to reset all message quotas.' };
+  if (error) {
+    console.error('Failed to reset all message quotas:', error);
+    return { error: 'Failed to reset all message quotas.' };
   }
 
-  const rows = updatedRows as Record<string, unknown>[];
+  const { data: rows, error: fetchError } = await selectAllSafeUsers();
+  if (fetchError) {
+    console.error('Failed to load users after quota reset:', fetchError);
+    return { error: 'Failed to load updated users.' };
+  }
+
   if (rows.some((r) => 'quota_reset_date' in r)) {
     await supabase
       .from('app_users')
@@ -567,6 +724,11 @@ export async function adminResetAllMessageQuotas() {
     }
   }
 
+  await recordAuditLog({
+    actorId: auth.session.userId,
+    action: 'admin_reset_all_message_quotas',
+  });
+
   revalidatePath('/admin');
   revalidatePath('/chat');
   return { success: true, users: await hydrateAdminUsers(rows) };
@@ -578,17 +740,18 @@ export async function adminResetAllVoiceQuotas() {
     return { error: 'Unauthorized' };
   }
 
-  const { data, error } = await supabase
-    .from('app_users')
-    .select('*')
-    .order('created_at', { ascending: false });
-
-  if (error || !data) {
-    return { error: error?.message || 'Failed to load users for voice reset.' };
+  const { data: rows, error } = await selectAllSafeUsers();
+  if (error) {
+    console.error('Failed to load users for voice reset:', error);
+    return { error: 'Failed to load users for voice reset.' };
   }
 
-  const rows = data as Record<string, unknown>[];
   await resetAllVoiceV1Quotas(rows);
+
+  await recordAuditLog({
+    actorId: auth.session.userId,
+    action: 'admin_reset_all_voice_quotas',
+  });
 
   revalidatePath('/admin');
   revalidatePath('/chat');
@@ -602,18 +765,22 @@ export async function adminResetAllQuotas() {
   }
 
   const today = getQuotaDayKey();
-  const { data: updatedRows, error } = await supabase
+  const { error } = await supabase
     .from('app_users')
     .update({ messages_sent: 0 })
-    .gte('messages_sent', 0)
-    .select('*')
-    .order('created_at', { ascending: false });
+    .gte('messages_sent', 0);
 
-  if (error || !updatedRows) {
-    return { error: error?.message || 'Failed to reset all quotas.' };
+  if (error) {
+    console.error('Failed to reset all quotas:', error);
+    return { error: 'Failed to reset all quotas.' };
   }
 
-  const rows = updatedRows as Record<string, unknown>[];
+  const { data: rows, error: fetchError } = await selectAllSafeUsers();
+  if (fetchError) {
+    console.error('Failed to load users after full quota reset:', fetchError);
+    return { error: 'Failed to load updated users.' };
+  }
+
   if (rows.some((r) => 'quota_reset_date' in r)) {
     await supabase
       .from('app_users')
@@ -627,6 +794,11 @@ export async function adminResetAllQuotas() {
   }
 
   await resetAllVoiceV1Quotas(rows);
+
+  await recordAuditLog({
+    actorId: auth.session.userId,
+    action: 'admin_reset_all_quotas',
+  });
 
   revalidatePath('/admin');
   revalidatePath('/chat');
@@ -649,8 +821,15 @@ export async function adminClearUserHistory(userId: string) {
     .eq('user_id', userId);
 
   if (error) {
-    return { error: error.message };
+    console.error('Failed to clear user chat history:', error);
+    return { error: 'Failed to clear user chat history.' };
   }
+
+  await recordAuditLog({
+    actorId: auth.session.userId,
+    action: 'admin_clear_user_history',
+    targetUserId: userId,
+  });
 
   revalidatePath('/admin');
   revalidatePath('/chat');
@@ -691,7 +870,8 @@ export async function adminDeleteUser(userId: string) {
     .eq('user_id', userId);
 
   if (historyError) {
-    return { error: historyError.message };
+    console.error('Failed to delete user history:', historyError);
+    return { error: 'Failed to delete user chat history.' };
   }
 
   const { error } = await supabase
@@ -701,8 +881,15 @@ export async function adminDeleteUser(userId: string) {
     .neq('role', 'admin');
 
   if (error) {
-    return { error: error.message };
+    console.error('Failed to delete user:', error);
+    return { error: 'Failed to delete user.' };
   }
+
+  await recordAuditLog({
+    actorId: auth.session.userId,
+    action: 'admin_delete_user',
+    targetUserId: userId,
+  });
 
   revalidatePath('/admin');
   return { success: true };

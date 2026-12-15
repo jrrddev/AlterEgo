@@ -865,7 +865,9 @@ export function AdminClientUI({
                     value={createPassword}
                     onChange={(e) => setCreatePassword(e.target.value)}
                     required
-                    placeholder="Set an initial password"
+                    minLength={8}
+                    maxLength={128}
+                    placeholder="Initial password (min 8 chars)"
                     className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all"
                   />
                   <button
@@ -1726,7 +1728,9 @@ export function AdminClientUI({
                       type={showModalPassword ? 'text' : 'password'}
                       value={modalNewPassword}
                       onChange={(e) => setModalNewPassword(e.target.value)}
-                      placeholder="Leave blank to keep current password"
+                      minLength={8}
+                      maxLength={128}
+                      placeholder="Leave blank to keep current (min 8 chars)"
                       className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-primary-500"
                     />
                     <button

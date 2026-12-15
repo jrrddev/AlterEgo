@@ -57,7 +57,8 @@ function sanitizePreferences(rawObj: unknown): UserPreferences {
 
   const parsed = rawObj as Record<string, unknown>;
   const defaultPersonaId =
-    typeof parsed.defaultPersonaId === 'string' && parsed.defaultPersonaId in personas
+    typeof parsed.defaultPersonaId === 'string' &&
+    Object.hasOwn(personas, parsed.defaultPersonaId)
       ? (parsed.defaultPersonaId as PersonaId)
       : DEFAULT_USER_PREFERENCES.defaultPersonaId;
 
