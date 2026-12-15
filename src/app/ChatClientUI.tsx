@@ -18,7 +18,6 @@ import { PersonaSelector } from '@/components/chat/PersonaSelector';
 import { MessageBubble, type Message } from '@/components/chat/MessageBubble';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { ChatPixelBackdrop } from '@/components/chat/ChatPixelBackdrop';
-import { ModelSelector } from '@/components/chat/ModelSelector';
 import { AlterEgoLogo } from '@/components/AlterEgoLogo';
 import { PersonaAvatar, PersonaSigil } from '@/components/PersonaAvatar';
 import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
@@ -105,7 +104,6 @@ export default function ChatClientUI({
     0,
     modelList.findIndex((m) => m.id === selectedModelId)
   );
-  const currentServer = modelList[currentServerIndex] ?? modelList[0];
   const nextServer = modelList[(currentServerIndex + 1) % modelList.length];
 
   const savedMessageCount = messages.filter((m) => !m.isError).length;
@@ -446,15 +444,11 @@ export default function ChatClientUI({
           </button>
         </div>
 
-        {/* Scrollable Personas & Server Section */}
+        {/* Scrollable Personas Section */}
         <div className="flex-1 overflow-y-auto px-3 py-3.5 space-y-5">
           <PersonaSelector
             selectedPersona={selectedPersona}
             onSelect={handleSelectPersona}
-          />
-          <ModelSelector
-            selectedModelId={selectedModelId}
-            onSelect={handleServerChange}
           />
         </div>
 
@@ -664,18 +658,8 @@ export default function ChatClientUI({
             </div>
           </div>
 
-          {/* Right: Quick Server Pill + Clear Chat */}
+          {/* Right: Clear Chat */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleCycleServer}
-              title={`Active: ${currentServer.name}. Click to switch to ${nextServer.name}`}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs text-zinc-300 transition-colors cursor-pointer"
-            >
-              <span className="w-1.5 h-1.5 rounded-[1px] bg-emerald-500" />
-              <span>{currentServer.name}</span>
-            </button>
-
             {messages.length > 0 && (
               confirmClear ? (
                 <div className="flex items-center gap-1.5 bg-[#111116] border border-white/10 rounded-lg p-1">
@@ -855,6 +839,8 @@ export default function ChatClientUI({
               remainingQuota={remainingQuota}
               quotaLimit={usage.limit}
               isUnlimited={userRole === 'admin'}
+              selectedModelId={selectedModelId}
+              onSelectModel={handleServerChange}
               inputRef={inputRef}
             />
           </div>

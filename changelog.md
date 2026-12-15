@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.23-beta 12-15-2026
+### Design Improvements
+Server Switcher Next to Send Button
+- Moved the server switcher out of the sidebar and top bar into the message box right next to the Send button
+- Added a compact dropdown menu so you can switch servers with one tap on both desktop and mobile
+
 ## v1.3.22-beta 12-14-2026
 ### Design Improvements
 Persona-Matched Phosphor LED Chat Tiles

@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, type FormEvent, type KeyboardEvent, type R
 import { ArrowUp, Loader2, Volume2, VolumeX } from 'lucide-react';
 import { Persona } from '@/lib/personas';
 import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
+import { ModelSelector } from '@/components/chat/ModelSelector';
 
 interface ChatInputProps {
   onSend: (message: string) => void;
@@ -16,6 +17,8 @@ interface ChatInputProps {
   remainingQuota: number;
   quotaLimit: number;
   isUnlimited?: boolean;
+  selectedModelId: string;
+  onSelectModel: (modelId: string) => void;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
 }
 
@@ -30,6 +33,8 @@ export function ChatInput({
   remainingQuota,
   quotaLimit,
   isUnlimited = false,
+  selectedModelId,
+  onSelectModel,
   inputRef,
 }: ChatInputProps) {
   const [input, setInput] = useState('');
@@ -108,6 +113,7 @@ export function ChatInput({
               type="button"
               onClick={onToggleMute}
               aria-pressed={!isMuted}
+              aria-label={isMuted ? 'Unmute auto-read voice' : 'Mute auto-read voice'}
               title={isMuted ? 'Unmute auto-read voice' : 'Mute auto-read voice'}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                 isMuted
@@ -116,7 +122,7 @@ export function ChatInput({
               }`}
             >
               {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-              <span>{isMuted ? 'Muted' : 'Voice on'}</span>
+              <span className="hidden sm:inline">{isMuted ? 'Muted' : 'Voice on'}</span>
             </button>
 
             {isUnlimited ? (
@@ -133,10 +139,14 @@ export function ChatInput({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <span className="hidden sm:inline text-[11px] text-zinc-600 mr-1">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="hidden md:inline text-[11px] text-zinc-600 mr-1">
               Enter to send
             </span>
+            <ModelSelector
+              selectedModelId={selectedModelId}
+              onSelect={onSelectModel}
+            />
             <button
               type="submit"
               disabled={!canSend}
