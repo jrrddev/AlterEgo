@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.25-beta 12-15-2026
+### Updates
+Voice Muted by Default & Saved Per Account
+- Set auto-read voice to muted by default for a quieter chat experience
+- Saved your voice mute preference to your account so it stays the way you set it across sessions
+
 ## v1.3.24-beta 12-15-2026
 ### Fixes
 Fixed Server 1 Reply Errors

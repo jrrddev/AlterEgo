@@ -71,6 +71,32 @@ export async function logout() {
   redirect('/login');
 }
 
+export async function updateVoicePreference(isMuted: boolean) {
+  const session = await getSession();
+  if (!session) {
+    return { error: 'Unauthorized' };
+  }
+
+  if (typeof isMuted !== 'boolean') {
+    return { error: 'Invalid voice preference.' };
+  }
+
+  const { error } = await supabase
+    .from('app_users')
+    .update({ voice_muted: isMuted })
+    .eq('id', session.userId);
+
+  if (error) {
+    if (error.code === '42703' || error.code === 'PGRST204') {
+      return { success: true, persisted: 'local' as const };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath('/chat');
+  return { success: true, persisted: 'account' as const };
+}
+
 export async function adminCreateUser(formData: FormData) {
   const auth = await requireAdmin();
   if (!auth) {

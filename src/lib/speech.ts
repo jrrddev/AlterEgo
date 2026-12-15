@@ -1,7 +1,7 @@
 export class SpeechService {
   private synth: SpeechSynthesis;
   private voice: SpeechSynthesisVoice | null = null;
-  private isMuted: boolean = false;
+  private isMuted: boolean = true;
 
   constructor() {
     this.synth = typeof window !== 'undefined' ? window.speechSynthesis : (null as unknown as SpeechSynthesis);
@@ -64,12 +64,16 @@ export class SpeechService {
     }
   }
 
-  public toggleMute() {
-    this.isMuted = !this.isMuted;
+  public setMuted(muted: boolean) {
+    this.isMuted = muted;
     if (this.isMuted) {
       this.stop();
     }
     return this.isMuted;
+  }
+
+  public toggleMute() {
+    return this.setMuted(!this.isMuted);
   }
 
   public getMutedState() {

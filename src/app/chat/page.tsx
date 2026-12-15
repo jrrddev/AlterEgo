@@ -12,7 +12,7 @@ export default async function ChatPage() {
 
   const { data: user } = await supabase
     .from('app_users')
-    .select('messages_sent, message_limit, role, username')
+    .select('*')
     .eq('id', session.userId)
     .single();
 
@@ -21,12 +21,18 @@ export default async function ChatPage() {
   }
 
   const usage = { sent: user.messages_sent, limit: user.message_limit };
+  const hasServerVoicePreference = typeof user.voice_muted === 'boolean';
+  const initialVoiceMuted = hasServerVoicePreference ? user.voice_muted : true;
 
   return (
     <ChatClientUI
+      key={session.userId}
+      userId={session.userId}
       initialUsage={usage}
       userRole={user.role as 'admin' | 'user'}
       username={user.username}
+      initialVoiceMuted={initialVoiceMuted}
+      hasServerVoicePreference={hasServerVoicePreference}
     />
   );
 }

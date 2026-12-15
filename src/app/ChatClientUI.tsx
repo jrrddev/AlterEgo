@@ -26,11 +26,13 @@ import { personaPreviewMeta, promptScenarios } from '@/components/home/personaSh
 import { personas, personaList, PersonaId } from '@/lib/personas';
 import { modelList } from '@/lib/models';
 import { speechService } from '@/lib/speech';
-import { logout } from '@/app/actions';
+import { logout, updateVoicePreference } from '@/app/actions';
 
 const HISTORY_LIMIT = 20;
 const SERVER_STORAGE_KEY = 'alterego_preferred_server';
 const SERVER_CHANGE_EVENT = 'alterego-server-change';
+const VOICE_MUTED_STORAGE_PREFIX = 'alterego_voice_muted:';
+const VOICE_CHANGE_EVENT = 'alterego-voice-change';
 
 function subscribePreferredServer(callback: () => void) {
   window.addEventListener('storage', callback);
@@ -50,6 +52,28 @@ function getPreferredServerDefault() {
   return modelList[0].id;
 }
 
+function getVoiceMutedStorageKey(userId: string) {
+  return `${VOICE_MUTED_STORAGE_PREFIX}${userId}`;
+}
+
+function subscribeVoiceMuted(callback: () => void) {
+  window.addEventListener('storage', callback);
+  window.addEventListener(VOICE_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener(VOICE_CHANGE_EVENT, callback);
+  };
+}
+
+function getVoiceMutedSnapshot(userId: string) {
+  try {
+    const saved = localStorage.getItem(getVoiceMutedStorageKey(userId));
+    return saved === 'false' ? false : true;
+  } catch {
+    return true;
+  }
+}
+
 let messageSeq = 0;
 function createMessageId(prefix: string) {
   messageSeq += 1;
@@ -61,15 +85,21 @@ interface ChatApiError extends Error {
 }
 
 interface ChatClientUIProps {
+  userId: string;
   initialUsage: { sent: number; limit: number };
   userRole?: 'admin' | 'user';
   username?: string;
+  initialVoiceMuted?: boolean;
+  hasServerVoicePreference?: boolean;
 }
 
 export default function ChatClientUI({
+  userId,
   initialUsage,
   userRole = 'user',
   username,
+  initialVoiceMuted = true,
+  hasServerVoicePreference = false,
 }: ChatClientUIProps) {
   const [usage, setUsage] = useState(initialUsage);
   const [selectedPersonaId, setSelectedPersonaId] = useState<PersonaId>(personaList[0].id);
@@ -85,7 +115,13 @@ export default function ChatClientUI({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [mobilePersonaMenuOpen, setMobilePersonaMenuOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [isMuted, setIsMuted] = useState(() => speechService.getMutedState());
+  const localMuted = useSyncExternalStore(
+    subscribeVoiceMuted,
+    () => getVoiceMutedSnapshot(userId),
+    () => initialVoiceMuted
+  );
+  const [serverVoiceMuted, setServerVoiceMuted] = useState<boolean>(initialVoiceMuted);
+  const isMuted = hasServerVoicePreference ? serverVoiceMuted : localMuted;
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
 
@@ -120,6 +156,10 @@ export default function ChatClientUI({
     speechService.stop();
     setSpeakingMessageId(null);
   }, []);
+
+  useEffect(() => {
+    speechService.setMuted(isMuted);
+  }, [isMuted]);
 
   useEffect(() => {
     return () => {
@@ -238,11 +278,26 @@ export default function ChatClientUI({
   };
 
   const handleToggleMute = () => {
-    const muted = speechService.toggleMute();
-    setIsMuted(muted);
-    if (muted) {
+    const nextMuted = !isMuted;
+    speechService.setMuted(nextMuted);
+    if (nextMuted) {
       setSpeakingMessageId(null);
     }
+
+    try {
+      localStorage.setItem(getVoiceMutedStorageKey(userId), String(nextMuted));
+      window.dispatchEvent(new Event(VOICE_CHANGE_EVENT));
+    } catch {
+      // Local storage unavailable
+    }
+
+    if (hasServerVoicePreference) {
+      setServerVoiceMuted(nextMuted);
+    }
+
+    void updateVoicePreference(nextMuted).catch((err) => {
+      console.error('Failed to save voice preference', err);
+    });
   };
 
   const handleToggleSpeakMessage = (message: Message) => {
