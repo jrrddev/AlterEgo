@@ -8,7 +8,7 @@ export const models: Record<string, AIModel> = {
   server_1: {
     id: 'server_1',
     name: 'Server 1',
-    modelString: 'nvidia/nemotron-3-nano-30b-a3b:free'
+    modelString: 'openrouter/free'
   },
   server_2: {
     id: 'server_2',

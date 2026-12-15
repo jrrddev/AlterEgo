@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.24-beta 12-15-2026
+### Fixes
+Fixed Server 1 Reply Errors
+- Fixed an issue where Server 1 failed to respond with an error
+- Updated Server 1 to automatically use an available backend so replies stay reliable
+
 ## v1.3.23-beta 12-15-2026
 ### Design Improvements
 Server Switcher Next to Send Button

@@ -96,7 +96,10 @@ export async function POST(req: Request) {
       }
 
       const data = await response.json();
-      assistantContent = data.choices[0]?.message?.content || "";
+      assistantContent = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!assistantContent) {
+        return NextResponse.json({ error: 'Provider returned an empty response. Please try again.' }, { status: 502 });
+      }
     } else if (aiModel.id === 'server_2') {
       const geminiKey = process.env.geminiAPIKey?.replace(/["'\r\n]/g, '').trim();
       if (!geminiKey) {
