@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.30-beta 12-15-2026
+### Updates
+100-Character Chat Message Limit
+- Added a 100-character limit per chat message to keep conversations quick and concise
+- Added a live character counter in the message box that highlights as you approach the limit
+
 ## v1.3.29-beta 12-15-2026
 ### Updates
 Expressive Persona Voices

@@ -6,6 +6,8 @@ import { Persona } from '@/lib/personas';
 import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
 import { ModelSelector } from '@/components/chat/ModelSelector';
 
+export const MAX_CHAT_MESSAGE_LENGTH = 100;
+
 interface ChatInputProps {
   onSend: (message: string) => void;
   isLoading: boolean;
@@ -47,8 +49,14 @@ export function ChatInput({
 
   const handleSubmit = (e?: FormEvent) => {
     e?.preventDefault();
-    if (input.trim() && !isLoading && !disabled) {
-      onSend(input.trim());
+    const trimmed = input.trim();
+    if (
+      trimmed &&
+      trimmed.length <= MAX_CHAT_MESSAGE_LENGTH &&
+      !isLoading &&
+      !disabled
+    ) {
+      onSend(trimmed);
       setInput('');
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
@@ -76,7 +84,14 @@ export function ChatInput({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [input, textareaRef]);
 
-  const canSend = Boolean(input.trim()) && !isLoading && !disabled;
+  const charCount = input.length;
+  const isAtCharLimit = charCount >= MAX_CHAT_MESSAGE_LENGTH;
+  const isNearCharLimit = charCount >= Math.floor(MAX_CHAT_MESSAGE_LENGTH * 0.85);
+  const canSend =
+    Boolean(input.trim()) &&
+    charCount <= MAX_CHAT_MESSAGE_LENGTH &&
+    !isLoading &&
+    !disabled;
 
   const quotaColorClass = isUnlimited
     ? 'text-zinc-500'
@@ -100,7 +115,10 @@ export function ChatInput({
         <textarea
           ref={textareaRef}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          maxLength={MAX_CHAT_MESSAGE_LENGTH}
+          onChange={(e) =>
+            setInput(e.target.value.slice(0, MAX_CHAT_MESSAGE_LENGTH))
+          }
           onKeyDown={handleKeyDown}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
@@ -147,6 +165,19 @@ export function ChatInput({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <span
+              aria-live="polite"
+              title={`Character limit: ${charCount} of ${MAX_CHAT_MESSAGE_LENGTH}`}
+              className={`font-mono text-[11px] px-1 ${
+                isAtCharLimit
+                  ? 'text-red-400'
+                  : isNearCharLimit
+                    ? 'text-amber-400'
+                    : 'text-zinc-500'
+              }`}
+            >
+              {charCount}/{MAX_CHAT_MESSAGE_LENGTH}
+            </span>
             <span className="hidden md:inline text-[11px] text-zinc-600 mr-1">
               {enterToSend ? 'Enter to send' : 'Ctrl+Enter to send'}
             </span>

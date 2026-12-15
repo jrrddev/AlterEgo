@@ -5,6 +5,8 @@ import { models } from '@/lib/models';
 import { getSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
+const MAX_CHAT_MESSAGE_LENGTH = 100;
+
 export async function POST(req: Request) {
   try {
     const session = await getSession();
@@ -12,10 +14,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Unauthorized. Please log in.' }, { status: 401 });
     }
 
-    const { content: userContent, personaId, modelId } = await req.json();
+    const { content: rawContent, personaId, modelId } = await req.json();
 
-    if (!userContent || typeof userContent !== 'string') {
+    if (!rawContent || typeof rawContent !== 'string' || !rawContent.trim()) {
       return NextResponse.json({ error: 'Message content is required' }, { status: 400 });
+    }
+
+    const userContent = rawContent.trim();
+    if (userContent.length > MAX_CHAT_MESSAGE_LENGTH) {
+      return NextResponse.json(
+        { error: `Message must be ${MAX_CHAT_MESSAGE_LENGTH} characters or fewer.` },
+        { status: 400 }
+      );
     }
 
     if (!personaId || !personas[personaId as PersonaId]) {
