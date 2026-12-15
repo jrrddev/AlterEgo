@@ -19,6 +19,7 @@ interface ChatInputProps {
   isUnlimited?: boolean;
   selectedModelId: string;
   onSelectModel: (modelId: string) => void;
+  enterToSend?: boolean;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
 }
 
@@ -35,6 +36,7 @@ export function ChatInput({
   isUnlimited = false,
   selectedModelId,
   onSelectModel,
+  enterToSend = true,
   inputRef,
 }: ChatInputProps) {
   const [input, setInput] = useState('');
@@ -56,7 +58,12 @@ export function ChatInput({
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (disabled) return;
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (enterToSend) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSubmit();
+      }
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       handleSubmit();
     }
@@ -141,7 +148,7 @@ export function ChatInput({
 
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="hidden md:inline text-[11px] text-zinc-600 mr-1">
-              Enter to send
+              {enterToSend ? 'Enter to send' : 'Ctrl+Enter to send'}
             </span>
             <ModelSelector
               selectedModelId={selectedModelId}

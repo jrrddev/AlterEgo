@@ -1,7 +1,9 @@
 export class SpeechService {
   private synth: SpeechSynthesis;
   private voice: SpeechSynthesisVoice | null = null;
+  private preferredVoiceURI: string | null = null;
   private isMuted: boolean = true;
+  private voiceListeners = new Set<() => void>();
 
   constructor() {
     this.synth = typeof window !== 'undefined' ? window.speechSynthesis : (null as unknown as SpeechSynthesis);
@@ -9,7 +11,10 @@ export class SpeechService {
       this.initVoice();
       // Voices load asynchronously in some browsers
       if (this.synth.onvoiceschanged !== undefined) {
-        this.synth.onvoiceschanged = this.initVoice.bind(this);
+        this.synth.onvoiceschanged = () => {
+          this.initVoice();
+          this.voiceListeners.forEach((listener) => listener());
+        };
       }
     }
   }
@@ -17,9 +22,44 @@ export class SpeechService {
   private initVoice() {
     const voices = this.synth.getVoices();
     // Try to find a good default English voice
-    this.voice = voices.find(v => v.lang === 'en-US' && v.name.includes('Google')) || 
-                 voices.find(v => v.lang.startsWith('en')) || 
+    this.voice = voices.find(v => v.lang === 'en-US' && v.name.includes('Google')) ||
+                 voices.find(v => v.lang.startsWith('en')) ||
                  voices[0] || null;
+  }
+
+  public isSupported(): boolean {
+    return Boolean(this.synth);
+  }
+
+  public getAvailableVoices(): SpeechSynthesisVoice[] {
+    return this.synth ? this.synth.getVoices() : [];
+  }
+
+  public onVoicesChanged(listener: () => void): () => void {
+    this.voiceListeners.add(listener);
+    return () => {
+      this.voiceListeners.delete(listener);
+    };
+  }
+
+  public setPreferredVoiceURI(voiceURI: string | null): void {
+    this.preferredVoiceURI = voiceURI;
+  }
+
+  public getPreferredVoiceURI(): string | null {
+    return this.preferredVoiceURI;
+  }
+
+  private resolveVoice(overrideVoiceURI?: string | null): SpeechSynthesisVoice | null {
+    const targetURI = overrideVoiceURI !== undefined ? overrideVoiceURI : this.preferredVoiceURI;
+    if (targetURI) {
+      const matched = this.getAvailableVoices().find((v) => v.voiceURI === targetURI);
+      if (matched) return matched;
+    }
+    if (!this.voice) {
+      this.initVoice();
+    }
+    return this.voice;
   }
 
   public speak(
@@ -27,6 +67,7 @@ export class SpeechService {
     options?: {
       pitch?: number;
       rate?: number;
+      voiceURI?: string | null;
       ignoreMute?: boolean;
       onEnd?: () => void;
     }
@@ -36,11 +77,9 @@ export class SpeechService {
       return;
     }
 
-    if (!this.voice) {
-      this.initVoice();
-    }
+    const selectedVoice = this.resolveVoice(options?.voiceURI);
 
-    if (!this.voice) {
+    if (!selectedVoice) {
       options?.onEnd?.();
       return;
     }
@@ -48,10 +87,13 @@ export class SpeechService {
     // Cancel any ongoing speech before starting a new one
     this.synth.cancel();
 
+    const clamp = (value: number, min: number, max: number) =>
+      Math.min(max, Math.max(min, value));
+
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.voice = this.voice;
-    utterance.pitch = options?.pitch ?? 1;
-    utterance.rate = options?.rate ?? 1;
+    utterance.voice = selectedVoice;
+    utterance.pitch = clamp(options?.pitch ?? 1, 0.1, 2.0);
+    utterance.rate = clamp(options?.rate ?? 1, 0.5, 2.0);
     utterance.onend = () => options?.onEnd?.();
     utterance.onerror = () => options?.onEnd?.();
 

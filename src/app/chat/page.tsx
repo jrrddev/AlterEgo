@@ -31,6 +31,7 @@ export default async function ChatPage() {
       initialUsage={usage}
       userRole={user.role as 'admin' | 'user'}
       username={user.username}
+      createdAt={typeof user.created_at === 'string' ? user.created_at : undefined}
       initialVoiceMuted={initialVoiceMuted}
       hasServerVoicePreference={hasServerVoicePreference}
     />

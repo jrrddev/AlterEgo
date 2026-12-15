@@ -10,6 +10,7 @@ import {
   LifeBuoy,
   LogOut,
   Menu,
+  Settings,
   Shield,
   Trash2,
   X,
@@ -18,6 +19,7 @@ import { PersonaSelector } from '@/components/chat/PersonaSelector';
 import { MessageBubble, type Message } from '@/components/chat/MessageBubble';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { ChatPixelBackdrop } from '@/components/chat/ChatPixelBackdrop';
+import { SettingsModal, type SettingsTab } from '@/components/chat/SettingsModal';
 import { AlterEgoLogo } from '@/components/AlterEgoLogo';
 import { PersonaAvatar, PersonaSigil } from '@/components/PersonaAvatar';
 import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
@@ -26,6 +28,14 @@ import { personaPreviewMeta, promptScenarios } from '@/components/home/personaSh
 import { personas, personaList, PersonaId } from '@/lib/personas';
 import { modelList } from '@/lib/models';
 import { speechService } from '@/lib/speech';
+import {
+  getUserPreferencesServerSnapshot,
+  getUserPreferencesSnapshot,
+  resetVoicePreferences,
+  subscribeUserPreferences,
+  updateUserPreferences,
+  type UserPreferences,
+} from '@/lib/userPreferences';
 import { logout, updateVoicePreference } from '@/app/actions';
 
 const HISTORY_LIMIT = 20;
@@ -89,6 +99,7 @@ interface ChatClientUIProps {
   initialUsage: { sent: number; limit: number };
   userRole?: 'admin' | 'user';
   username?: string;
+  createdAt?: string;
   initialVoiceMuted?: boolean;
   hasServerVoicePreference?: boolean;
 }
@@ -98,11 +109,19 @@ export default function ChatClientUI({
   initialUsage,
   userRole = 'user',
   username,
+  createdAt,
   initialVoiceMuted = true,
   hasServerVoicePreference = false,
 }: ChatClientUIProps) {
   const [usage, setUsage] = useState(initialUsage);
-  const [selectedPersonaId, setSelectedPersonaId] = useState<PersonaId>(personaList[0].id);
+  const [currentUsername, setCurrentUsername] = useState(username || '');
+  const userPrefs = useSyncExternalStore(
+    subscribeUserPreferences,
+    () => getUserPreferencesSnapshot(userId),
+    getUserPreferencesServerSnapshot
+  );
+  const [selectedPersonaOverride, setSelectedPersonaOverride] = useState<PersonaId | null>(null);
+  const selectedPersonaId = selectedPersonaOverride ?? userPrefs.defaultPersonaId;
   const selectedModelId = useSyncExternalStore(
     subscribePreferredServer,
     getPreferredServerSnapshot,
@@ -115,6 +134,8 @@ export default function ChatClientUI({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [mobilePersonaMenuOpen, setMobilePersonaMenuOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>('account');
   const localMuted = useSyncExternalStore(
     subscribeVoiceMuted,
     () => getVoiceMutedSnapshot(userId),
@@ -162,10 +183,36 @@ export default function ChatClientUI({
   }, [isMuted]);
 
   useEffect(() => {
+    speechService.setPreferredVoiceURI(userPrefs.voiceURI);
+  }, [userPrefs.voiceURI]);
+
+  useEffect(() => {
     return () => {
       speechService.stop();
     };
   }, []);
+
+  const openSettings = useCallback((tab: SettingsTab = 'account') => {
+    setSettingsInitialTab(tab);
+    setIsSettingsOpen(true);
+    setIsSidebarOpen(false);
+    setMobilePersonaMenuOpen(false);
+    setConfirmClear(false);
+  }, []);
+
+  const handleUpdatePreferences = useCallback(
+    (patch: Partial<UserPreferences>) => {
+      if (patch.defaultPersonaId && selectedPersonaOverride === null) {
+        setSelectedPersonaOverride(selectedPersonaId);
+      }
+      updateUserPreferences(userId, patch);
+    },
+    [selectedPersonaId, selectedPersonaOverride, userId]
+  );
+
+  const handleResetVoicePreferences = useCallback(() => {
+    resetVoicePreferences(userId);
+  }, [userId]);
 
   const handleServerChange = useCallback((id: string) => {
     localStorage.setItem(SERVER_STORAGE_KEY, id);
@@ -184,7 +231,7 @@ export default function ChatClientUI({
         setConfirmClear(false);
         setMessages([]);
         setIsHistoryLoading(true);
-        setSelectedPersonaId(id);
+        setSelectedPersonaOverride(id);
       }
       setIsSidebarOpen(false);
       setMobilePersonaMenuOpen(false);
@@ -228,13 +275,24 @@ export default function ChatClientUI({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, loadingPersonaId, isHistoryLoading]);
 
-  // Global keyboard shortcuts: Escape closes popovers/confirmations; Alt+1..7 switches personas
+  // Global keyboard shortcuts: Escape closes popovers/confirmations; Ctrl/Cmd+, toggles Settings; Alt+1..7 switches personas
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (isSettingsOpen) {
+          setIsSettingsOpen(false);
+          return;
+        }
         setIsSidebarOpen(false);
         setMobilePersonaMenuOpen(false);
         setConfirmClear(false);
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+        e.preventDefault();
+        setSettingsInitialTab('account');
+        setIsSettingsOpen((prev) => !prev);
         return;
       }
 
@@ -249,7 +307,7 @@ export default function ChatClientUI({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSelectPersona]);
+  }, [handleSelectPersona, isSettingsOpen]);
 
   // Close mobile persona popover when clicking outside
   useEffect(() => {
@@ -309,8 +367,9 @@ export default function ChatClientUI({
     const meta = personaPreviewMeta[selectedPersonaId];
     setSpeakingMessageId(message.id);
     speechService.speak(message.content, {
-      pitch: meta.pitch,
-      rate: meta.rate,
+      pitch: meta.pitch * userPrefs.voicePitchMultiplier,
+      rate: meta.rate * userPrefs.voiceRateMultiplier,
+      voiceURI: userPrefs.voiceURI,
       ignoreMute: true,
       onEnd: () => {
         setSpeakingMessageId((curr) => (curr === message.id ? null : curr));
@@ -374,8 +433,9 @@ export default function ChatClientUI({
           const meta = personaPreviewMeta[targetPersonaId];
           setSpeakingMessageId(assistantMsg.id);
           speechService.speak(data.content, {
-            pitch: meta.pitch,
-            rate: meta.rate,
+            pitch: meta.pitch * userPrefs.voicePitchMultiplier,
+            rate: meta.rate * userPrefs.voiceRateMultiplier,
+            voiceURI: userPrefs.voiceURI,
             onEnd: () => {
               setSpeakingMessageId((curr) =>
                 curr === assistantMsg.id ? null : curr
@@ -581,10 +641,18 @@ export default function ChatClientUI({
           </div>
 
           {/* Account Row */}
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06] px-1">
-            <span className="text-xs text-zinc-400 truncate">
-              {username || 'Signed in'}
-            </span>
+          <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-white/[0.06] px-1">
+            <button
+              type="button"
+              onClick={() => openSettings('account')}
+              title="Open account settings"
+              className="flex items-center gap-1.5 min-w-0 px-1.5 py-1 rounded-md text-xs text-zinc-300 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
+            >
+              <Settings size={13} className="text-zinc-400 shrink-0" />
+              <span className="truncate">
+                {currentUsername || 'Signed in'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => logout()}
@@ -599,7 +667,9 @@ export default function ChatClientUI({
 
       {/* Main Chat Column */}
       <main className="flex-1 flex flex-col min-w-0 relative z-10 overflow-hidden">
-        <ChatPixelBackdrop rgb={[r, g, b]} personaId={selectedPersonaId} />
+        {userPrefs.animatedBackdrop && (
+          <ChatPixelBackdrop rgb={[r, g, b]} personaId={selectedPersonaId} />
+        )}
 
         {/* Unified Top Header */}
         <header className="h-14 px-3 sm:px-5 border-b border-white/[0.08] bg-[#09090b]/80 backdrop-blur-md flex items-center justify-between gap-2 shrink-0 relative z-30">
@@ -713,8 +783,8 @@ export default function ChatClientUI({
             </div>
           </div>
 
-          {/* Right: Clear Chat */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: Clear Chat & Settings */}
+          <div className="flex items-center gap-1.5 shrink-0">
             {messages.length > 0 && (
               confirmClear ? (
                 <div className="flex items-center gap-1.5 bg-[#111116] border border-white/10 rounded-lg p-1">
@@ -748,6 +818,17 @@ export default function ChatClientUI({
                 </button>
               )
             )}
+
+            <button
+              type="button"
+              onClick={() => openSettings('account')}
+              title="Settings (Ctrl+,)"
+              aria-label="Open settings"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-zinc-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] transition-colors cursor-pointer"
+            >
+              <Settings size={14} />
+              <span className="hidden sm:inline">Settings</span>
+            </button>
           </div>
         </header>
 
@@ -896,11 +977,40 @@ export default function ChatClientUI({
               isUnlimited={userRole === 'admin'}
               selectedModelId={selectedModelId}
               onSelectModel={handleServerChange}
+              enterToSend={userPrefs.enterToSend}
               inputRef={inputRef}
             />
           </div>
         </div>
       </main>
+
+      {isSettingsOpen && (
+        <SettingsModal
+          isOpen={isSettingsOpen}
+          initialTab={settingsInitialTab}
+          onClose={() => setIsSettingsOpen(false)}
+          username={currentUsername}
+          userRole={userRole}
+          createdAt={createdAt}
+          usage={usage}
+          activePersonaId={selectedPersonaId}
+          selectedModelId={selectedModelId}
+          onSelectModel={handleServerChange}
+          isMuted={isMuted}
+          onToggleMute={handleToggleMute}
+          preferences={userPrefs}
+          onUpdatePreferences={handleUpdatePreferences}
+          onResetVoicePreferences={handleResetVoicePreferences}
+          currentChatMessageCount={savedMessageCount}
+          historyLimit={HISTORY_LIMIT}
+          onClearCurrentChat={handleConfirmClearChat}
+          onAllHistoryCleared={() => {
+            stopSpeech();
+            setMessages([]);
+          }}
+          onUsernameUpdated={(nextUsername) => setCurrentUsername(nextUsername)}
+        />
+      )}
     </div>
   );
 }

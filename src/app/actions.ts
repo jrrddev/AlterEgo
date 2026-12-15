@@ -97,6 +97,114 @@ export async function updateVoicePreference(isMuted: boolean) {
   return { success: true, persisted: 'account' as const };
 }
 
+export async function updateOwnProfile(usernameInput: string) {
+  const session = await getSession();
+  if (!session) {
+    return { error: 'Unauthorized' };
+  }
+
+  const username = typeof usernameInput === 'string' ? usernameInput.trim() : '';
+  if (!username || username.length > 64) {
+    return { error: 'Username must be between 1 and 64 characters.' };
+  }
+
+  const { data, error } = await supabase
+    .from('app_users')
+    .update({ username })
+    .eq('id', session.userId)
+    .select('id, username, role, message_limit')
+    .single();
+
+  if (error || !data) {
+    if (error?.code === '23505') {
+      return { error: 'That username is already taken.' };
+    }
+    return { error: error?.message || 'Failed to update username.' };
+  }
+
+  await setSession({
+    userId: data.id,
+    username: data.username,
+    role: data.role,
+    messageLimit: data.message_limit,
+  });
+
+  revalidatePath('/chat');
+  revalidatePath('/admin');
+  return { success: true as const, username: data.username as string };
+}
+
+export async function updateOwnPassword(input: {
+  currentPassword: string;
+  newPassword: string;
+}) {
+  const session = await getSession();
+  if (!session) {
+    return { error: 'Unauthorized' };
+  }
+
+  const currentPassword =
+    typeof input?.currentPassword === 'string' ? input.currentPassword : '';
+  const newPassword =
+    typeof input?.newPassword === 'string' ? input.newPassword : '';
+
+  if (!currentPassword) {
+    return { error: 'Current password is required.' };
+  }
+
+  if (newPassword.trim().length < 4 || newPassword.length > 128) {
+    return { error: 'New password must be between 4 and 128 characters.' };
+  }
+
+  const { data: user, error: fetchError } = await supabase
+    .from('app_users')
+    .select('password')
+    .eq('id', session.userId)
+    .single();
+
+  if (fetchError || !user) {
+    return { error: 'Failed to verify account credentials.' };
+  }
+
+  if (user.password !== currentPassword) {
+    return { error: 'Current password is incorrect.' };
+  }
+
+  if (newPassword === currentPassword) {
+    return { error: 'New password must be different from your current password.' };
+  }
+
+  const { error } = await supabase
+    .from('app_users')
+    .update({ password: newPassword })
+    .eq('id', session.userId);
+
+  if (error) {
+    return { error: error.message || 'Failed to update password.' };
+  }
+
+  return { success: true as const };
+}
+
+export async function clearAllOwnChatHistory() {
+  const session = await getSession();
+  if (!session) {
+    return { error: 'Unauthorized' };
+  }
+
+  const { error } = await supabase
+    .from('chat_messages')
+    .delete()
+    .eq('user_id', session.userId);
+
+  if (error) {
+    return { error: error.message || 'Failed to clear chat history.' };
+  }
+
+  revalidatePath('/chat');
+  return { success: true as const };
+}
+
 export async function adminCreateUser(formData: FormData) {
   const auth = await requireAdmin();
   if (!auth) {

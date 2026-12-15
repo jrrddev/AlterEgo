@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.26-beta 12-15-2026
+### New Features
+Workspace Settings Menu
+- Added a Settings button in the chat header and sidebar so you can customize your experience in one place
+- Added Account & Profile settings to view your message quota, update your username, change your password, or log out
+- Added Voice settings to turn auto-read voice on or off, pick a preferred voice, adjust speech speed and pitch, and test a voice preview
+- Added Chat & Display options to set your default server and starting personality, toggle the animated background, choose whether Enter sends messages, and clear saved chat history
+
 ## v1.3.25-beta 12-15-2026
 ### Updates
 Voice Muted by Default & Saved Per Account
