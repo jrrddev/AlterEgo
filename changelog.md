@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.28-beta 12-15-2026
+### Updates
+Cleaner, More Natural AI Replies
+- Made persona replies sound more casual, natural, and easy to read while keeping each personality's unique style
+- Kept responses brief for simple chats and saved deeper answers for when you ask detailed questions
+- Reduced distracting formatting symbols like asterisks and long dashes for cleaner reading and voice playback
+
 ## v1.3.27-beta 12-15-2026
 ### Design Improvements
 New Universal Brand Logo

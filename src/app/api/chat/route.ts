@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { personas, PersonaId } from '@/lib/personas';
+import { buildPersonaSystemPrompt, personas, PersonaId } from '@/lib/personas';
+import { sanitizeReplyText } from '@/lib/replyFormat';
 import { models } from '@/lib/models';
 import { getSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -68,6 +69,7 @@ export async function POST(req: Request) {
     }]);
 
     const aiModel = models[modelId] || models['server_1'];
+    const systemPrompt = buildPersonaSystemPrompt(persona);
     let assistantContent = "";
 
     if (aiModel.id === 'server_1') {
@@ -83,7 +85,7 @@ export async function POST(req: Request) {
           model: aiModel.modelString,
           temperature: persona.temperature,
           messages: [
-            { role: "system", content: persona.systemPrompt + "\n\nIMPORTANT: You must reply in English only." },
+            { role: "system", content: systemPrompt },
             ...previousMessages,
             { role: "user", content: userContent }
           ],
@@ -96,7 +98,7 @@ export async function POST(req: Request) {
       }
 
       const data = await response.json();
-      assistantContent = data.choices?.[0]?.message?.content?.trim() || "";
+      assistantContent = sanitizeReplyText(data.choices?.[0]?.message?.content || "");
       if (!assistantContent) {
         return NextResponse.json({ error: 'Provider returned an empty response. Please try again.' }, { status: 502 });
       }
@@ -120,7 +122,7 @@ export async function POST(req: Request) {
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: persona.systemPrompt + "\n\nIMPORTANT: You must reply in English only." }]
+            parts: [{ text: systemPrompt }]
           },
           contents: geminiMessages,
           generationConfig: {
@@ -135,7 +137,10 @@ export async function POST(req: Request) {
       }
 
       const data = await response.json();
-      assistantContent = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      assistantContent = sanitizeReplyText(data.candidates?.[0]?.content?.parts?.[0]?.text || "");
+      if (!assistantContent) {
+        return NextResponse.json({ error: 'Provider returned an empty response. Please try again.' }, { status: 502 });
+      }
     }
 
     // Save assistant message to DB
