@@ -10,9 +10,9 @@ import {
 import { promptScenarios } from '@/components/home/personaShowcaseData';
 
 const TTS_MODELS = [
-  'gemini-3.8-flash-tts',
-  'gemini-3.8-flash-lite-tts',
-  'gemini-2.5-flash-preview-tts',
+  { id: 'gemini-2.5-flash-preview-tts', supportsStylePrompt: true },
+  { id: 'gemini-3.1-flash-tts-preview', supportsStylePrompt: true },
+  { id: 'gemini-3.8-flash-tts', supportsStylePrompt: false },
 ] as const;
 
 const REQUEST_TIMEOUT_MS = 18_000;
@@ -116,23 +116,25 @@ export async function POST(req: Request) {
     const selectedVoice = isValidAiVoiceName(requestedVoiceName)
       ? requestedVoiceName
       : profile.aiVoiceName;
-    const prompt = buildPersonaTtsPrompt(spokenText, personaId);
+    const styledPrompt = buildPersonaTtsPrompt(spokenText, personaId);
 
-    for (const modelName of TTS_MODELS) {
+    for (const model of TTS_MODELS) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
       const onRequestAbort = () => controller.abort();
       req.signal.addEventListener('abort', onRequestAbort, { once: true });
 
+      const modelText = model.supportsStylePrompt ? styledPrompt : spokenText;
+
       try {
         const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent?key=${geminiKey}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
             body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              contents: [{ role: 'user', parts: [{ text: modelText }] }],
               generationConfig: {
                 responseModalities: ['AUDIO'],
                 speechConfig: {
@@ -148,7 +150,7 @@ export async function POST(req: Request) {
         );
 
         if (!response.ok) {
-          console.warn(`TTS model ${modelName} failed with status ${response.status}`);
+          console.warn(`TTS model ${model.id} failed with status ${response.status}`);
           continue;
         }
 
@@ -164,7 +166,7 @@ export async function POST(req: Request) {
         const mimeType = audioPart?.inlineData?.mimeType || 'audio/wav';
 
         if (!base64Audio) {
-          console.warn(`TTS model ${modelName} returned empty audio`);
+          console.warn(`TTS model ${model.id} returned empty audio`);
           continue;
         }
 
@@ -181,7 +183,7 @@ export async function POST(req: Request) {
         if (req.signal.aborted) {
           return new NextResponse(null, { status: 499 });
         }
-        console.warn(`TTS model ${modelName} error:`, err);
+        console.warn(`TTS model ${model.id} error:`, err);
       } finally {
         clearTimeout(timeoutId);
         req.signal.removeEventListener('abort', onRequestAbort);

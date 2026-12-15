@@ -60,8 +60,7 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
     aiVoiceName: 'Orus',
     toneLabel: 'Dry & Deadpan',
     toneDescription: 'Sharp, wry, conversational delivery with subtle ironic pauses.',
-    stylePrompt:
-      'in a dry, deadpan, witty, slightly cynical tone like a sharp friend playfully teasing while giving honest, grounded advice. Keep the pacing natural and conversational',
+    stylePrompt: 'in a dry, deadpan, witty sarcastic tone',
     previewLine:
       'Look, I hate to break it to you, but staring at the problem does not actually solve it. Let us handle this.',
     fallbackPitch: 0.94,
@@ -74,8 +73,7 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
     aiVoiceName: 'Fenrir',
     toneLabel: 'Energized & Booming',
     toneDescription: 'High-voltage pep-talk energy with punchy emphasis and momentum.',
-    stylePrompt:
-      'with explosive, upbeat, passionate motivational coach energy. Sound genuinely fired up, confident, and encouraging with punchy emphasis on key words',
+    stylePrompt: 'in an explosive, hyped-up motivational coach tone',
     previewLine:
       'THIS IS YOUR MOMENT! Stop waiting for permission, lock in, and turn today into an absolute win!',
     fallbackPitch: 1.12,
@@ -88,8 +86,7 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
     aiVoiceName: 'Enceladus',
     toneLabel: 'Calm & Meditative',
     toneDescription: 'Soft, unhurried, peaceful cadence with gentle breathing space.',
-    stylePrompt:
-      'slowly, softly, and serenely in a calm, meditative, grounded tone. Leave gentle, unhurried pauses between phrases so every word feels peaceful and balanced',
+    stylePrompt: 'slowly in a calm, soft, meditative Zen tone',
     previewLine:
       'Breathe in slowly. Even a restless mind settles when you stop fighting the current.',
     fallbackPitch: 0.84,
@@ -102,8 +99,7 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
     aiVoiceName: 'Algenib',
     toneLabel: 'Gravelly & Grit',
     toneDescription: 'Smoky 1940s private-eye drawl with deliberate, street-smart weight.',
-    stylePrompt:
-      'like a gravelly, world-weary 1940s hardboiled noir private detective speaking from a dimly lit office. Keep the cadence smoky, gritty, deliberate, and street-smart',
+    stylePrompt: 'in a gravelly, world-weary 1940s noir detective tone',
     previewLine:
       'Rain on the blinds, another messy case on the desk. Give me the facts, kid, and we will crack it.',
     fallbackPitch: 0.76,
@@ -116,8 +112,7 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
     aiVoiceName: 'Puck',
     toneLabel: 'Urgent & Hushed',
     toneDescription: 'Fast, wired, suspicious delivery as if glancing over a shoulder.',
-    stylePrompt:
-      'in an urgent, quick-paced, hushed, slightly paranoid conspiratorial tone, as if leaning in close and glancing around to make sure nobody is listening',
+    stylePrompt: 'in an urgent, hushed, paranoid tone',
     previewLine:
       'Keep your voice down. Nobody notices the patterns until it is too late, so listen closely.',
     fallbackPitch: 1.08,
@@ -130,8 +125,7 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
     aiVoiceName: 'Leda',
     toneLabel: 'Youthful & Unimpressed',
     toneDescription: 'Casual, eye-rolling modern cadence with dry dramatic flair.',
-    stylePrompt:
-      'like an unimpressed, sarcastic, casually dramatic teenager talking to a friend. Use relaxed modern inflection, slight eye-roll energy, and effortless deadpan attitude',
+    stylePrompt: 'in an unimpressed, sarcastic, sassy teenager tone',
     previewLine:
       'Okay tbh you are making this way deeper than it needs to be, but fine, I will help you out.',
     fallbackPitch: 1.18,
@@ -144,8 +138,7 @@ export const personaVoiceProfiles: Record<PersonaId, PersonaVoiceProfile> = {
     aiVoiceName: 'Sadaltager',
     toneLabel: 'Posh & Refined',
     toneDescription: 'Theatrical 19th-century London aristocratic accent and poise.',
-    stylePrompt:
-      'with a crisp, posh, theatrical 19th-century British aristocratic accent from London. Sound dignified, refined, slightly pompous, and amusedly baffled by modern life',
+    stylePrompt: 'in a posh, refined 19th-century British aristocratic tone',
     previewLine:
       'I say, my good fellow! Pray tell what sort of modern contraption requires my distinguished counsel today?',
     fallbackPitch: 0.9,
@@ -185,5 +178,5 @@ export function prepareTextForSpeech(rawText: string, maxChars = 1800): string {
 
 export function buildPersonaTtsPrompt(text: string, personaId: PersonaId): string {
   const profile = personaVoiceProfiles[personaId];
-  return `Say the following ${profile.stylePrompt}:\n\n${text}`;
+  return `Say ${profile.stylePrompt}:\n\n${text}`;
 }
