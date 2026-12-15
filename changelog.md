@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.37-beta 12-15-2026
+### New Features
+Privacy Policy & Terms of Service
+- Added easy-to-read Privacy Policy and Terms of Service pages for AlterEgo
+- Added Privacy Policy and Terms of Service links to the homepage footer
+
 ## v1.3.36-beta 12-15-2026
 ### Design Improvements
 Cleaner Homepage Navigation Bar

@@ -846,6 +846,18 @@ export function HomepageClient({
               >
                 Changelog
               </Link>
+              <Link
+                href="/privacy"
+                className="py-1 hover:text-white transition-colors"
+              >
+                Privacy Policy
+              </Link>
+              <Link
+                href="/terms"
+                className="py-1 hover:text-white transition-colors"
+              >
+                Terms of Service
+              </Link>
               <a
                 href="https://jrrd.dev"
                 target="_blank"
