@@ -1,6 +1,7 @@
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { ensureDailyMessageQuota } from '@/lib/quotaReset';
 import { getVoiceV1Quota } from '@/lib/voiceQuota';
 import ChatClientUI from '../ChatClientUI';
 
@@ -21,19 +22,21 @@ export default async function ChatPage() {
     redirect('/login');
   }
 
-  const usage = { sent: user.messages_sent, limit: user.message_limit };
+  const userRecord = user as Record<string, unknown>;
+  const dailyQuota = await ensureDailyMessageQuota(session.userId, userRecord, {
+    skipCookieCheck: false,
+  });
+  const usage = { sent: dailyQuota.messagesSent, limit: user.message_limit };
   const hasServerVoicePreference = typeof user.voice_muted === 'boolean';
   const initialVoiceMuted = hasServerVoicePreference ? user.voice_muted : true;
-  const initialVoiceQuota = await getVoiceV1Quota(
-    session.userId,
-    user as Record<string, unknown>
-  );
+  const initialVoiceQuota = await getVoiceV1Quota(session.userId, userRecord);
 
   return (
     <ChatClientUI
       key={session.userId}
       userId={session.userId}
       initialUsage={usage}
+      initialQuotaDay={dailyQuota.dayKey}
       initialVoiceQuota={initialVoiceQuota}
       userRole={user.role as 'admin' | 'user'}
       username={user.username}

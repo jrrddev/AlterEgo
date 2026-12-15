@@ -3,6 +3,13 @@ import { buildPersonaSystemPrompt, personas, PersonaId } from '@/lib/personas';
 import { sanitizeReplyText } from '@/lib/replyFormat';
 import { models } from '@/lib/models';
 import { getSession } from '@/lib/auth';
+import {
+  ensureDailyMessageQuota,
+  getMessageQuotaCookieOptions,
+  markMessageQuotaDay,
+  MESSAGE_QUOTA_COOKIE_NAME,
+  signMessageQuotaDayCookie,
+} from '@/lib/quotaReset';
 import { supabase } from '@/lib/supabase';
 
 const MAX_CHAT_MESSAGE_LENGTH = 100;
@@ -32,10 +39,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid persona ID' }, { status: 400 });
     }
 
-    // Verify user message quota and live role
+    // Verify user message quota and live role (auto-resetting daily)
     const { data: user, error: userErr } = await supabase
       .from('app_users')
-      .select('messages_sent, message_limit, role')
+      .select('*')
       .eq('id', session.userId)
       .single();
 
@@ -43,8 +50,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Failed to verify user limits.' }, { status: 500 });
     }
 
-    if (user.messages_sent >= user.message_limit && user.role !== 'admin') {
-      return NextResponse.json({ error: 'You have reached your plan limit.' }, { status: 403 });
+    const userRecord = user as Record<string, unknown>;
+    const dailyQuota = await ensureDailyMessageQuota(session.userId, userRecord, {
+      skipCookieCheck: false,
+    });
+
+    if (dailyQuota.messagesSent >= user.message_limit && user.role !== 'admin') {
+      return NextResponse.json(
+        {
+          error:
+            'You have reached your daily message limit. Your quota resets automatically tomorrow.',
+        },
+        { status: 403 }
+      );
     }
 
     const persona = personas[personaId as PersonaId];
@@ -162,17 +180,38 @@ export async function POST(req: Request) {
     }]);
 
     // Update user usage metric
+    const nextSent = dailyQuota.messagesSent + 1;
     const { error: rpcError } = await supabase.rpc('increment_message_count', { user_id: session.userId });
     if (rpcError) {
       // Fallback to direct update if RPC fails
-      await supabase.from('app_users').update({ messages_sent: user.messages_sent + 1 }).eq('id', session.userId);
+      const fallbackUpdate: Record<string, unknown> = { messages_sent: nextSent };
+      if ('quota_reset_date' in userRecord) {
+        fallbackUpdate.quota_reset_date = dailyQuota.dayKey;
+      }
+      await supabase.from('app_users').update(fallbackUpdate).eq('id', session.userId);
+    } else if ('quota_reset_date' in userRecord) {
+      await supabase
+        .from('app_users')
+        .update({ quota_reset_date: dailyQuota.dayKey })
+        .eq('id', session.userId);
     }
 
+    markMessageQuotaDay(session.userId, dailyQuota.dayKey);
+    const dayCookieValue = await signMessageQuotaDayCookie(
+      session.userId,
+      dailyQuota.dayKey
+    );
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       content: assistantContent,
-      usage: { sent: user.messages_sent + 1, limit: user.message_limit }
+      usage: { sent: nextSent, limit: user.message_limit },
     });
+    response.cookies.set(
+      MESSAGE_QUOTA_COOKIE_NAME,
+      dayCookieValue,
+      getMessageQuotaCookieOptions()
+    );
+    return response;
   } catch (error: unknown) {
     console.error("Chat API Error:", error);
     const e = error as Error;

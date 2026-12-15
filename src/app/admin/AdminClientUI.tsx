@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   AlertCircle,
   ArrowLeft,
+  CalendarClock,
   Check,
   CheckCircle2,
   Eye,
@@ -19,14 +20,21 @@ import {
   Trash2,
   UserPlus,
   Users,
+  Volume2,
   X,
 } from 'lucide-react';
 import { AlterEgoLogo } from '@/components/AlterEgoLogo';
+import { DailyResetText } from '@/components/DailyResetText';
+import { GLOBAL_QUOTA_POLICY } from '@/lib/quotaSchedule';
 import {
   adminClearUserHistory,
   adminCreateUser,
   adminDeleteUser,
+  adminResetAllMessageQuotas,
+  adminResetAllQuotas,
+  adminResetAllVoiceQuotas,
   adminResetUserQuota,
+  adminResetUserVoiceQuota,
   adminUpdateUserQuota,
   adminUpdateUserSettings,
   logout,
@@ -38,6 +46,8 @@ export interface AppUser {
   role: 'admin' | 'user';
   messages_sent: number;
   message_limit: number;
+  voice_v1_used: number;
+  voice_v1_limit: number;
   created_at?: string;
 }
 
@@ -47,8 +57,12 @@ interface AdminClientUIProps {
   currentUsername: string;
 }
 
+type UserFilterTab = 'all' | 'at_limit' | 'admins';
+type BulkActionType = 'messages' | 'voice' | 'all';
+
 const MAX_QUOTA_VALUE = 1_000_000;
 const CREATE_PRESETS = [25, 50, 100, 250] as const;
+const VOICE_PRESETS = [5, 10, 20, 50] as const;
 const MODAL_QUOTA_PRESETS = [25, 50, 100, 250, 500] as const;
 
 function clampQuota(value: number): number {
@@ -74,17 +88,27 @@ export function AdminClientUI({
 }: AdminClientUIProps) {
   const [users, setUsers] = useState<AppUser[]>(initialUsers);
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterTab, setFilterTab] = useState<UserFilterTab>('all');
   const [banner, setBanner] = useState<{
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+
+  // Bulk reset controls
+  const [confirmBulkAction, setConfirmBulkAction] = useState<BulkActionType | null>(null);
+  const [busyBulkAction, setBusyBulkAction] = useState<BulkActionType | null>(null);
 
   // Create user form state
   const [createUsername, setCreateUsername] = useState('');
   const [createPassword, setCreatePassword] = useState('');
   const [showCreatePassword, setShowCreatePassword] = useState(false);
   const [createRole, setCreateRole] = useState<'user' | 'admin'>('user');
-  const [createLimit, setCreateLimit] = useState('50');
+  const [createLimit, setCreateLimit] = useState(
+    String(GLOBAL_QUOTA_POLICY.defaultMessageLimit)
+  );
+  const [createVoiceLimit, setCreateVoiceLimit] = useState(
+    String(GLOBAL_QUOTA_POLICY.defaultVoiceV1Limit)
+  );
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -101,6 +125,10 @@ export function AdminClientUI({
   const [modalRole, setModalRole] = useState<'admin' | 'user'>('user');
   const [modalMessagesSent, setModalMessagesSent] = useState('0');
   const [modalMessageLimit, setModalMessageLimit] = useState('50');
+  const [modalVoiceUsed, setModalVoiceUsed] = useState('0');
+  const [modalVoiceLimit, setModalVoiceLimit] = useState(
+    String(GLOBAL_QUOTA_POLICY.defaultVoiceV1Limit)
+  );
   const [modalNewPassword, setModalNewPassword] = useState('');
   const [showModalPassword, setShowModalPassword] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
@@ -128,12 +156,21 @@ export function AdminClientUI({
     }));
   };
 
+  const applyBulkUsers = (updatedUsers: AppUser[]) => {
+    setUsers(updatedUsers);
+    setLimitDrafts(
+      Object.fromEntries(updatedUsers.map((u) => [u.id, String(u.message_limit)]))
+    );
+  };
+
   const openUserSettings = (user: AppUser) => {
     setEditingUser(user);
     setModalUsername(user.username);
     setModalRole(user.role);
     setModalMessagesSent(String(user.messages_sent));
     setModalMessageLimit(String(user.message_limit));
+    setModalVoiceUsed(String(user.voice_v1_used));
+    setModalVoiceLimit(String(user.voice_v1_limit));
     setModalNewPassword('');
     setShowModalPassword(false);
     setModalError(null);
@@ -166,8 +203,17 @@ export function AdminClientUI({
   const stats = useMemo(() => {
     const adminCount = users.filter((u) => u.role === 'admin').length;
     const totalMessages = users.reduce((sum, u) => sum + u.messages_sent, 0);
-    const atLimitCount = users.filter(
+    const totalVoicePlays = users.reduce((sum, u) => sum + u.voice_v1_used, 0);
+    const atMessageLimitCount = users.filter(
       (u) => u.role !== 'admin' && u.messages_sent >= u.message_limit
+    ).length;
+    const atVoiceLimitCount = users.filter(
+      (u) => u.role !== 'admin' && u.voice_v1_used >= u.voice_v1_limit
+    ).length;
+    const atAnyLimitCount = users.filter(
+      (u) =>
+        u.role !== 'admin' &&
+        (u.messages_sent >= u.message_limit || u.voice_v1_used >= u.voice_v1_limit)
     ).length;
 
     return {
@@ -175,19 +221,67 @@ export function AdminClientUI({
       adminCount,
       standardCount: users.length - adminCount,
       totalMessages,
-      atLimitCount,
+      totalVoicePlays,
+      atMessageLimitCount,
+      atVoiceLimitCount,
+      atAnyLimitCount,
     };
   }, [users]);
 
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter(
-      (u) =>
+    return users.filter((u) => {
+      if (filterTab === 'admins' && u.role !== 'admin') {
+        return false;
+      }
+      if (
+        filterTab === 'at_limit' &&
+        (u.role === 'admin' ||
+          (u.messages_sent < u.message_limit && u.voice_v1_used < u.voice_v1_limit))
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         u.username.toLowerCase().includes(q) ||
         u.role.toLowerCase().includes(q)
-    );
-  }, [users, searchQuery]);
+      );
+    });
+  }, [users, searchQuery, filterTab]);
+
+  const handleBulkReset = async (action: BulkActionType) => {
+    setBanner(null);
+    setBusyBulkAction(action);
+
+    const result =
+      action === 'messages'
+        ? await adminResetAllMessageQuotas()
+        : action === 'voice'
+          ? await adminResetAllVoiceQuotas()
+          : await adminResetAllQuotas();
+
+    setBusyBulkAction(null);
+    setConfirmBulkAction(null);
+
+    if (result.error || !result.users) {
+      setBanner({
+        type: 'error',
+        message: result.error || 'Failed to complete bulk quota reset.',
+      });
+      return;
+    }
+
+    applyBulkUsers(result.users as AppUser[]);
+    setBanner({
+      type: 'success',
+      message:
+        action === 'messages'
+          ? 'Reset daily message quotas to 0 for all users.'
+          : action === 'voice'
+            ? 'Reset daily Voice V1 quotas to 0 for all users.'
+            : 'Reset daily message and Voice V1 quotas to 0 for all users.',
+    });
+  };
 
   const handleCreate = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -195,8 +289,25 @@ export function AdminClientUI({
     setBanner(null);
 
     const parsedLimit = Number.parseInt(createLimit, 10);
-    if (!Number.isInteger(parsedLimit) || parsedLimit < 0 || parsedLimit > MAX_QUOTA_VALUE) {
-      setCreateError(`Max quota must be between 0 and ${MAX_QUOTA_VALUE.toLocaleString()}.`);
+    const parsedVoiceLimit = Number.parseInt(createVoiceLimit, 10);
+    if (
+      !Number.isInteger(parsedLimit) ||
+      parsedLimit < 0 ||
+      parsedLimit > MAX_QUOTA_VALUE
+    ) {
+      setCreateError(
+        `Daily message quota must be between 0 and ${MAX_QUOTA_VALUE.toLocaleString()}.`
+      );
+      return;
+    }
+    if (
+      !Number.isInteger(parsedVoiceLimit) ||
+      parsedVoiceLimit < 0 ||
+      parsedVoiceLimit > MAX_QUOTA_VALUE
+    ) {
+      setCreateError(
+        `Daily Voice V1 quota must be between 0 and ${MAX_QUOTA_VALUE.toLocaleString()}.`
+      );
       return;
     }
 
@@ -206,6 +317,7 @@ export function AdminClientUI({
     formData.set('password', createPassword);
     formData.set('role', createRole);
     formData.set('limit', String(parsedLimit));
+    formData.set('voiceLimit', String(parsedVoiceLimit));
 
     const result = await adminCreateUser(formData);
     setIsCreating(false);
@@ -224,10 +336,11 @@ export function AdminClientUI({
     setCreateUsername('');
     setCreatePassword('');
     setCreateRole('user');
-    setCreateLimit('50');
+    setCreateLimit(String(GLOBAL_QUOTA_POLICY.defaultMessageLimit));
+    setCreateVoiceLimit(String(GLOBAL_QUOTA_POLICY.defaultVoiceV1Limit));
     setBanner({
       type: 'success',
-      message: `Created ${createdUser.username} with a ${createdUser.message_limit.toLocaleString()}-message quota.`,
+      message: `Created ${createdUser.username} (${createdUser.message_limit.toLocaleString()} msg/day · ${createdUser.voice_v1_limit.toLocaleString()} voice/day).`,
     });
   };
 
@@ -240,7 +353,7 @@ export function AdminClientUI({
     if (result.error || !result.user) {
       setBanner({
         type: 'error',
-        message: result.error || `Failed to reset quota for ${user.username}.`,
+        message: result.error || `Failed to reset message quota for ${user.username}.`,
       });
       return;
     }
@@ -248,7 +361,28 @@ export function AdminClientUI({
     applyUpdatedUser(result.user as AppUser);
     setBanner({
       type: 'success',
-      message: `Reset message quota for ${user.username} back to 0.`,
+      message: `Reset daily message quota for ${user.username} to 0.`,
+    });
+  };
+
+  const handleResetVoiceQuota = async (user: AppUser) => {
+    setBanner(null);
+    setUserBusy(user.id, 'voice_reset');
+    const result = await adminResetUserVoiceQuota(user.id);
+    setUserBusy(user.id, null);
+
+    if (result.error || !result.user) {
+      setBanner({
+        type: 'error',
+        message: result.error || `Failed to reset Voice V1 quota for ${user.username}.`,
+      });
+      return;
+    }
+
+    applyUpdatedUser(result.user as AppUser);
+    setBanner({
+      type: 'success',
+      message: `Reset daily Voice V1 quota for ${user.username} to 0.`,
     });
   };
 
@@ -264,10 +398,14 @@ export function AdminClientUI({
     const raw = limitDrafts[user.id] ?? String(user.message_limit);
     const parsedLimit = Number.parseInt(raw, 10);
 
-    if (!Number.isInteger(parsedLimit) || parsedLimit < 0 || parsedLimit > MAX_QUOTA_VALUE) {
+    if (
+      !Number.isInteger(parsedLimit) ||
+      parsedLimit < 0 ||
+      parsedLimit > MAX_QUOTA_VALUE
+    ) {
       setBanner({
         type: 'error',
-        message: `Max quota for ${user.username} must be between 0 and ${MAX_QUOTA_VALUE.toLocaleString()}.`,
+        message: `Daily message limit for ${user.username} must be between 0 and ${MAX_QUOTA_VALUE.toLocaleString()}.`,
       });
       return;
     }
@@ -282,7 +420,7 @@ export function AdminClientUI({
     if (result.error || !result.user) {
       setBanner({
         type: 'error',
-        message: result.error || `Failed to update max quota for ${user.username}.`,
+        message: result.error || `Failed to update daily limit for ${user.username}.`,
       });
       return;
     }
@@ -290,7 +428,7 @@ export function AdminClientUI({
     applyUpdatedUser(result.user as AppUser);
     setBanner({
       type: 'success',
-      message: `Updated ${user.username}'s max quota to ${parsedLimit.toLocaleString()} messages.`,
+      message: `Updated ${user.username}'s daily message limit to ${parsedLimit.toLocaleString()}.`,
     });
   };
 
@@ -322,6 +460,8 @@ export function AdminClientUI({
 
     const parsedSent = Number.parseInt(modalMessagesSent, 10);
     const parsedLimit = Number.parseInt(modalMessageLimit, 10);
+    const parsedVoiceUsed = Number.parseInt(modalVoiceUsed, 10);
+    const parsedVoiceLimit = Number.parseInt(modalVoiceLimit, 10);
 
     if (
       !Number.isInteger(parsedSent) ||
@@ -329,9 +469,17 @@ export function AdminClientUI({
       parsedSent > MAX_QUOTA_VALUE ||
       !Number.isInteger(parsedLimit) ||
       parsedLimit < 0 ||
-      parsedLimit > MAX_QUOTA_VALUE
+      parsedLimit > MAX_QUOTA_VALUE ||
+      !Number.isInteger(parsedVoiceUsed) ||
+      parsedVoiceUsed < 0 ||
+      parsedVoiceUsed > MAX_QUOTA_VALUE ||
+      !Number.isInteger(parsedVoiceLimit) ||
+      parsedVoiceLimit < 0 ||
+      parsedVoiceLimit > MAX_QUOTA_VALUE
     ) {
-      setModalError(`Quota values must be whole numbers between 0 and ${MAX_QUOTA_VALUE.toLocaleString()}.`);
+      setModalError(
+        `Quota values must be whole numbers between 0 and ${MAX_QUOTA_VALUE.toLocaleString()}.`
+      );
       return;
     }
 
@@ -342,6 +490,8 @@ export function AdminClientUI({
       role: modalRole,
       messageLimit: parsedLimit,
       messagesSent: parsedSent,
+      voiceUsed: parsedVoiceUsed,
+      voiceLimit: parsedVoiceLimit,
       newPassword: modalNewPassword,
     });
     setIsSavingModal(false);
@@ -388,6 +538,16 @@ export function AdminClientUI({
         ? 100
         : 0;
 
+  const parsedModalVoiceUsed = clampQuota(Number.parseInt(modalVoiceUsed || '0', 10));
+  const parsedModalVoiceLimit = clampQuota(Number.parseInt(modalVoiceLimit || '0', 10));
+  const modalVoiceRemaining = Math.max(0, parsedModalVoiceLimit - parsedModalVoiceUsed);
+  const modalVoicePct =
+    parsedModalVoiceLimit > 0
+      ? Math.min(100, Math.round((parsedModalVoiceUsed / parsedModalVoiceLimit) * 100))
+      : parsedModalVoiceUsed > 0
+        ? 100
+        : 0;
+
   return (
     <div className="min-h-screen bg-background text-foreground relative overflow-x-hidden">
       {/* Subtle Dot Grid */}
@@ -406,13 +566,13 @@ export function AdminClientUI({
                 <h1 className="text-base sm:text-lg font-bold tracking-tight text-white truncate">
                   Admin Dashboard
                 </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-500/15 border border-primary-500/30 text-[11px] font-medium text-primary-400">
-                  <Shield size={11} />
+                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-medium text-zinc-200">
+                  <Shield size={11} className="text-primary-400" />
                   {currentUsername}
                 </span>
               </div>
               <p className="text-xs text-zinc-400 hidden sm:block">
-                Manage user quotas, access roles, and account settings
+                Manage daily auto-reset quotas, voice limits, and user accounts
               </p>
             </div>
           </div>
@@ -440,57 +600,192 @@ export function AdminClientUI({
       {/* Main Content */}
       <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         {/* Summary Stats */}
-        <section aria-label="Account summary" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="pixel-panel rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3">
-            <div>
+        <section
+          aria-label="Account summary"
+          className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+        >
+          <div className="pixel-panel rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-xs text-zinc-400">Total Users</p>
               <p className="text-2xl font-bold text-white mt-1 font-mono">
                 {stats.totalUsers}
               </p>
-              <p className="text-[11px] text-zinc-500 mt-0.5">
+              <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
                 {stats.standardCount} standard · {stats.adminCount} admin
               </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-primary-500/15 border border-primary-500/25 flex items-center justify-center text-primary-400 shrink-0">
-              <Users size={18} />
-            </div>
+            <Users size={18} className="text-zinc-400 shrink-0 mt-0.5" />
           </div>
 
-          <div className="pixel-panel rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs text-zinc-400">Messages Sent</p>
+          <div className="pixel-panel rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-zinc-400">Messages Today</p>
               <p className="text-2xl font-bold text-white mt-1 font-mono">
                 {stats.totalMessages.toLocaleString()}
               </p>
-              <p className="text-[11px] text-zinc-500 mt-0.5">
-                Across all active accounts
+              <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                Daily usage · auto-resets
               </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
-              <MessageSquare size={18} />
+            <MessageSquare size={18} className="text-emerald-400 shrink-0 mt-0.5" />
+          </div>
+
+          <div className="pixel-panel rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-zinc-400">Voice V1 Plays</p>
+              <p className="text-2xl font-bold text-white mt-1 font-mono">
+                {stats.totalVoicePlays.toLocaleString()}
+              </p>
+              <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                Daily plays across accounts
+              </p>
+            </div>
+            <Volume2 size={18} className="text-primary-400 shrink-0 mt-0.5" />
+          </div>
+
+          <div className="pixel-panel rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-zinc-400">At Limit</p>
+              <p className="text-2xl font-bold text-white mt-1 font-mono">
+                {stats.atAnyLimitCount}
+              </p>
+              <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                {stats.atAnyLimitCount === 0
+                  ? 'All users active'
+                  : `${stats.atMessageLimitCount} msg · ${stats.atVoiceLimitCount} voice`}
+              </p>
+            </div>
+            <RotateCcw
+              size={18}
+              className={`shrink-0 mt-0.5 ${
+                stats.atAnyLimitCount > 0 ? 'text-red-400' : 'text-zinc-400'
+              }`}
+            />
+          </div>
+        </section>
+
+        {/* Global Settings & Daily Auto-Reset Policy */}
+        <section
+          aria-label="Global settings and quota schedule"
+          className="pixel-panel rounded-2xl p-5 sm:p-6 space-y-4"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <CalendarClock size={18} className="text-primary-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm sm:text-base font-semibold text-white">
+                    Global Quota &amp; Daily Auto-Reset
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 border border-emerald-500/25 text-emerald-300">
+                    Daily · Active
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-400">
+                  Message and Voice V1 quotas reset automatically every day at 00:00 UTC. Next reset{' '}
+                  <DailyResetText
+                    variant="countdown"
+                    className="text-zinc-200 font-medium"
+                  />
+                  .
+                </p>
+              </div>
+            </div>
+
+            {/* Bulk Quota Actions */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {confirmBulkAction ? (
+                <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-[#111116] border border-amber-500/30 p-1.5">
+                  <span className="text-xs text-amber-200 px-2">
+                    {confirmBulkAction === 'messages'
+                      ? 'Reset all message quotas?'
+                      : confirmBulkAction === 'voice'
+                        ? 'Reset all Voice V1 quotas?'
+                        : 'Reset both quotas for all users?'}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busyBulkAction !== null}
+                    onClick={() => void handleBulkReset(confirmBulkAction)}
+                    className="px-2.5 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 text-amber-100 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                  >
+                    {busyBulkAction ? (
+                      <>
+                        <Loader2 size={12} className="animate-spin" />
+                        <span>Resetting...</span>
+                      </>
+                    ) : (
+                      <span>Confirm</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyBulkAction !== null}
+                    onClick={() => setConfirmBulkAction(null)}
+                    className="px-2 py-1 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmBulkAction('messages')}
+                    disabled={users.length === 0}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-medium text-zinc-200 transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    <RotateCcw size={13} />
+                    <span>Reset All Messages</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmBulkAction('voice')}
+                    disabled={users.length === 0}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-medium text-zinc-200 transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    <Volume2 size={13} />
+                    <span>Reset All Voice</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmBulkAction('all')}
+                    disabled={users.length === 0}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary-600/20 hover:bg-primary-600/30 border border-primary-500/30 text-xs font-medium text-primary-300 transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    <RotateCcw size={13} />
+                    <span>Reset All Quotas</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
-          <div className="pixel-panel rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs text-zinc-400">At Quota Limit</p>
-              <p className="text-2xl font-bold text-white mt-1 font-mono">
-                {stats.atLimitCount}
-              </p>
-              <p className="text-[11px] text-zinc-500 mt-0.5">
-                {stats.atLimitCount === 0
-                  ? 'All users have quota remaining'
-                  : 'Users ready for a quota reset'}
+          {/* Global Policy Summary Pills */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-white/[0.06]">
+            <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] px-3 py-2">
+              <p className="text-[11px] text-zinc-500">Voice V1</p>
+              <p className="text-xs font-mono text-zinc-200 mt-0.5">
+                {GLOBAL_QUOTA_POLICY.defaultVoiceV1Limit}/day default
               </p>
             </div>
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
-                stats.atLimitCount > 0
-                  ? 'bg-red-500/15 border-red-500/25 text-red-400'
-                  : 'bg-white/[0.05] border-white/10 text-zinc-400'
-              }`}
-            >
-              <RotateCcw size={18} />
+            <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] px-3 py-2">
+              <p className="text-[11px] text-zinc-500">Message length</p>
+              <p className="text-xs font-mono text-zinc-200 mt-0.5">
+                {GLOBAL_QUOTA_POLICY.maxMessageChars} chars max
+              </p>
+            </div>
+            <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] px-3 py-2">
+              <p className="text-[11px] text-zinc-500">Chat history</p>
+              <p className="text-xs font-mono text-zinc-200 mt-0.5">
+                {GLOBAL_QUOTA_POLICY.historyLimitPerPersona}/persona
+              </p>
+            </div>
+            <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] px-3 py-2">
+              <p className="text-[11px] text-zinc-500">Voice fallback</p>
+              <p className="text-xs font-mono text-zinc-200 mt-0.5">
+                Device Voice
+              </p>
             </div>
           </div>
         </section>
@@ -529,12 +824,12 @@ export function AdminClientUI({
           {/* Left: Create User Panel */}
           <section className="pixel-panel rounded-2xl p-5 sm:p-6">
             <div className="flex items-center gap-2.5 mb-5">
-              <div className="w-8 h-8 rounded-lg bg-primary-500/15 border border-primary-500/25 flex items-center justify-center text-primary-400">
-                <UserPlus size={16} />
-              </div>
+              <UserPlus size={17} className="text-primary-400 shrink-0" />
               <div>
                 <h2 className="text-base font-semibold text-white">Create User</h2>
-                <p className="text-xs text-zinc-400">Provision a new account and quota</p>
+                <p className="text-xs text-zinc-400">
+                  Provision a new account and daily limits
+                </p>
               </div>
             </div>
 
@@ -620,7 +915,7 @@ export function AdminClientUI({
                   htmlFor="create-limit"
                   className="text-xs font-medium text-zinc-300 block mb-1.5"
                 >
-                  Max Quota (messages)
+                  Daily Message Quota
                 </label>
                 <input
                   id="create-limit"
@@ -640,6 +935,41 @@ export function AdminClientUI({
                       onClick={() => setCreateLimit(String(preset))}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer ${
                         createLimit === String(preset)
+                          ? 'bg-primary-500/20 border-primary-500/40 text-primary-400'
+                          : 'bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-white hover:bg-white/[0.07]'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="create-voice-limit"
+                  className="text-xs font-medium text-zinc-300 block mb-1.5"
+                >
+                  Daily Voice V1 Quota
+                </label>
+                <input
+                  id="create-voice-limit"
+                  type="number"
+                  min={0}
+                  max={MAX_QUOTA_VALUE}
+                  value={createVoiceLimit}
+                  onChange={(e) => setCreateVoiceLimit(e.target.value)}
+                  required
+                  className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all"
+                />
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {VOICE_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setCreateVoiceLimit(String(preset))}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer ${
+                        createVoiceLimit === String(preset)
                           ? 'bg-primary-500/20 border-primary-500/40 text-primary-400'
                           : 'bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-white hover:bg-white/[0.07]'
                       }`}
@@ -684,26 +1014,51 @@ export function AdminClientUI({
           <section className="lg:col-span-2 pixel-panel rounded-2xl p-5 sm:p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <h2 className="text-base font-semibold text-white">Users & Quotas</h2>
+                <h2 className="text-base font-semibold text-white">Users &amp; Daily Quotas</h2>
                 <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-white/[0.06] border border-white/10 text-zinc-300">
                   {filteredUsers.length}
                 </span>
               </div>
 
-              <div className="relative w-full sm:w-64">
-                <Search
-                  size={14}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
-                />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter by username or role..."
-                  aria-label="Filter users"
-                  className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 transition-colors"
-                />
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                  {(
+                    [
+                      { id: 'all', label: 'All' },
+                      { id: 'at_limit', label: 'At Limit' },
+                      { id: 'admins', label: 'Admins' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setFilterTab(tab.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                        filterTab === tab.id
+                          ? 'bg-white/10 text-white'
+                          : 'text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative w-full sm:w-56">
+                  <Search
+                    size={14}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Filter users..."
+                    aria-label="Filter users"
+                    className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 transition-colors"
+                  />
+                </div>
               </div>
             </div>
 
@@ -712,7 +1067,7 @@ export function AdminClientUI({
                 <p className="text-sm text-zinc-400">
                   {users.length === 0
                     ? 'No users found yet.'
-                    : 'No users match your search filter.'}
+                    : 'No users match your current filter.'}
                 </p>
               </div>
             ) : (
@@ -731,6 +1086,16 @@ export function AdminClientUI({
                         : 0;
                   const isAtLimit = !isAdminUser && remaining === 0;
                   const isLowQuota = !isAdminUser && remaining > 0 && remaining <= 3;
+
+                  const voiceRemaining = Math.max(0, user.voice_v1_limit - user.voice_v1_used);
+                  const voicePct =
+                    user.voice_v1_limit > 0
+                      ? Math.min(100, Math.round((user.voice_v1_used / user.voice_v1_limit) * 100))
+                      : user.voice_v1_used > 0
+                        ? 100
+                        : 0;
+                  const isVoiceAtLimit = !isAdminUser && voiceRemaining === 0;
+                  const isVoiceLow = !isAdminUser && voiceRemaining > 0 && voiceRemaining <= 2;
 
                   const draftLimitStr = limitDrafts[user.id] ?? String(user.message_limit);
                   const parsedDraftLimit = Number.parseInt(draftLimitStr, 10);
@@ -826,15 +1191,18 @@ export function AdminClientUI({
                         </div>
                       </div>
 
-                      {/* Middle row: Quota Progress & Inline Controls */}
-                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center pt-2 border-t border-white/[0.06]">
-                        {/* Usage Bar */}
+                      {/* Middle row: Message Quota Progress & Inline Controls */}
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center pt-2.5 border-t border-white/[0.06]">
+                        {/* Message Usage Bar */}
                         <div className="md:col-span-5 space-y-1.5">
                           <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-mono text-zinc-200">
-                              {isAdminUser
-                                ? `${user.messages_sent.toLocaleString()} sent`
-                                : `${user.messages_sent.toLocaleString()} / ${user.message_limit.toLocaleString()}`}
+                            <span className="text-zinc-400">
+                              Messages:{' '}
+                              <span className="font-mono text-zinc-200">
+                                {isAdminUser
+                                  ? `${user.messages_sent.toLocaleString()} today`
+                                  : `${user.messages_sent.toLocaleString()} / ${user.message_limit.toLocaleString()}`}
+                              </span>
                             </span>
                             {isAdminUser ? (
                               <span className="text-[11px] px-1.5 py-0.5 rounded bg-primary-500/15 text-primary-400 font-medium">
@@ -872,7 +1240,7 @@ export function AdminClientUI({
                           </div>
                         </div>
 
-                        {/* Quick Quota Controls */}
+                        {/* Quick Message Quota Controls */}
                         <div className="md:col-span-7 flex flex-wrap items-center justify-start md:justify-end gap-2">
                           <button
                             type="button"
@@ -880,7 +1248,7 @@ export function AdminClientUI({
                             disabled={isBusy || user.messages_sent === 0}
                             title={
                               user.messages_sent === 0
-                                ? 'Quota usage is already 0'
+                                ? 'Message usage is already 0'
                                 : `Reset sent messages for ${user.username} to 0`
                             }
                             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-medium text-zinc-200 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
@@ -898,7 +1266,7 @@ export function AdminClientUI({
                               type="button"
                               onClick={() => handleAdjustDraftLimit(user, -10)}
                               disabled={isBusy}
-                              aria-label={`Decrease max quota for ${user.username} by 10`}
+                              aria-label={`Decrease daily limit for ${user.username} by 10`}
                               className="px-2 py-1 rounded-md text-[11px] font-mono text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-40"
                             >
                               -10
@@ -907,7 +1275,7 @@ export function AdminClientUI({
                               type="number"
                               min={0}
                               max={MAX_QUOTA_VALUE}
-                              aria-label={`Max quota for ${user.username}`}
+                              aria-label={`Daily message limit for ${user.username}`}
                               value={draftLimitStr}
                               onChange={(e) =>
                                 setLimitDrafts((prev) => ({
@@ -927,7 +1295,7 @@ export function AdminClientUI({
                               type="button"
                               onClick={() => handleAdjustDraftLimit(user, 10)}
                               disabled={isBusy}
-                              aria-label={`Increase max quota for ${user.username} by 10`}
+                              aria-label={`Increase daily limit for ${user.username} by 10`}
                               className="px-2 py-1 rounded-md text-[11px] font-mono text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-40"
                             >
                               +10
@@ -938,7 +1306,7 @@ export function AdminClientUI({
                             type="button"
                             onClick={() => handleSaveInlineQuota(user)}
                             disabled={isBusy || !isLimitDirty}
-                            title="Apply max quota"
+                            title="Apply daily message limit"
                             className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                               isLimitDirty
                                 ? 'bg-primary-600 hover:bg-primary-500 text-white cursor-pointer'
@@ -951,6 +1319,72 @@ export function AdminClientUI({
                               <Check size={13} />
                             )}
                             <span>Save</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Bottom row: Voice V1 Quota & Voice Reset */}
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center pt-2.5 border-t border-white/[0.05]">
+                        <div className="md:col-span-5 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="text-zinc-400">
+                              Voice V1:{' '}
+                              <span className="font-mono text-zinc-200">
+                                {isAdminUser
+                                  ? `${user.voice_v1_used.toLocaleString()} today`
+                                  : `${user.voice_v1_used.toLocaleString()} / ${user.voice_v1_limit.toLocaleString()}`}
+                              </span>
+                            </span>
+                            {isAdminUser ? (
+                              <span className="text-[11px] px-1.5 py-0.5 rounded bg-primary-500/15 text-primary-400 font-medium">
+                                Unlimited
+                              </span>
+                            ) : (
+                              <span
+                                className={`text-[11px] font-mono ${
+                                  isVoiceAtLimit
+                                    ? 'text-red-400 font-semibold'
+                                    : isVoiceLow
+                                      ? 'text-amber-400'
+                                      : 'text-emerald-400'
+                                }`}
+                              >
+                                {isVoiceAtLimit
+                                  ? 'Limit reached'
+                                  : `${voiceRemaining.toLocaleString()} left`}
+                              </span>
+                            )}
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                isAdminUser
+                                  ? 'bg-primary-500/70'
+                                  : isVoiceAtLimit
+                                    ? 'bg-red-400'
+                                    : isVoiceLow
+                                      ? 'bg-amber-400'
+                                      : 'bg-emerald-400'
+                              }`}
+                              style={{ width: isAdminUser ? '100%' : `${voicePct}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="md:col-span-7 flex flex-wrap items-center justify-start md:justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleResetVoiceQuota(user)}
+                            disabled={isBusy}
+                            title={`Reset Voice V1 usage for ${user.username} to 0`}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-medium text-zinc-200 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            {busyAction === 'voice_reset' ? (
+                              <Loader2 size={13} className="animate-spin" />
+                            ) : (
+                              <Volume2 size={13} />
+                            )}
+                            <span>Reset Voice</span>
                           </button>
                         </div>
                       </div>
@@ -986,7 +1420,7 @@ export function AdminClientUI({
                   User Settings · {editingUser.username}
                 </h2>
                 <p className="text-xs text-zinc-400">
-                  Adjust quotas, credentials, role, or saved history
+                  Adjust daily quotas, credentials, role, or saved history
                 </p>
               </div>
               <button
@@ -1005,15 +1439,15 @@ export function AdminClientUI({
               onSubmit={handleSaveModalSettings}
               className="flex-1 overflow-y-auto p-5 space-y-5"
             >
-              {/* Quota Controls */}
+              {/* Daily Message Quota Controls */}
               <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-4 space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                    Quota Controls
+                    Daily Message Quota
                   </span>
                   <span className="text-xs font-mono text-zinc-300">
                     {modalRole === 'admin'
-                      ? `${parsedModalSent.toLocaleString()} sent · Unlimited`
+                      ? `${parsedModalSent.toLocaleString()} today · Unlimited`
                       : `${modalRemaining.toLocaleString()} left`}
                   </span>
                 </div>
@@ -1053,7 +1487,7 @@ export function AdminClientUI({
                       htmlFor="modal-message-limit"
                       className="text-xs font-medium text-zinc-300 block mb-1.5"
                     >
-                      Max Quota
+                      Daily Limit
                     </label>
                     <input
                       id="modal-message-limit"
@@ -1116,7 +1550,108 @@ export function AdminClientUI({
                     />
                   </div>
                   <p className="text-[11px] text-zinc-500 font-mono">
-                    Preview: {parsedModalSent.toLocaleString()} / {parsedModalLimit.toLocaleString()} used
+                    Preview: {parsedModalSent.toLocaleString()} / {parsedModalLimit.toLocaleString()} used today
+                  </p>
+                </div>
+              </div>
+
+              {/* Daily Voice V1 Quota Controls */}
+              <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-4 space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                    Daily Voice V1 Quota
+                  </span>
+                  <span className="text-xs font-mono text-zinc-300">
+                    {modalRole === 'admin'
+                      ? `${parsedModalVoiceUsed.toLocaleString()} today · Unlimited`
+                      : `${modalVoiceRemaining.toLocaleString()} left`}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="modal-voice-used"
+                      className="text-xs font-medium text-zinc-300 block mb-1.5"
+                    >
+                      Voice V1 Used
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="modal-voice-used"
+                        type="number"
+                        min={0}
+                        max={MAX_QUOTA_VALUE}
+                        value={modalVoiceUsed}
+                        onChange={(e) => setModalVoiceUsed(e.target.value)}
+                        required
+                        className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none focus:border-primary-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setModalVoiceUsed('0')}
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+                      >
+                        <Volume2 size={12} />
+                        <span>Reset Voice</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="modal-voice-limit"
+                      className="text-xs font-medium text-zinc-300 block mb-1.5"
+                    >
+                      Daily Voice Limit
+                    </label>
+                    <input
+                      id="modal-voice-limit"
+                      type="number"
+                      min={0}
+                      max={MAX_QUOTA_VALUE}
+                      value={modalVoiceLimit}
+                      onChange={(e) => setModalVoiceLimit(e.target.value)}
+                      required
+                      className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none focus:border-primary-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {VOICE_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setModalVoiceLimit(String(preset))}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer ${
+                        modalVoiceLimit === String(preset)
+                          ? 'bg-primary-500/20 border-primary-500/40 text-primary-400'
+                          : 'bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-white hover:bg-white/[0.07]'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="space-y-1">
+                  <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-200 ${
+                        modalRole === 'admin'
+                          ? 'bg-primary-500/70'
+                          : modalVoiceRemaining === 0
+                            ? 'bg-red-400'
+                            : modalVoiceRemaining <= 2
+                              ? 'bg-amber-400'
+                              : 'bg-emerald-400'
+                      }`}
+                      style={{ width: modalRole === 'admin' ? '100%' : `${modalVoicePct}%` }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-zinc-500 font-mono">
+                    Preview: {parsedModalVoiceUsed.toLocaleString()} / {parsedModalVoiceLimit.toLocaleString()} plays today
                   </p>
                 </div>
               </div>

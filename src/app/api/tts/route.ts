@@ -466,7 +466,7 @@ export async function POST(req: Request) {
     if (!isAdmin && voiceQuota.used >= voiceQuota.limit) {
       return NextResponse.json(
         {
-          error: `You have used all ${voiceQuota.limit} Voice V1 plays. Playing with Device Voice instead.`,
+          error: `You have used all ${voiceQuota.limit} Voice V1 plays for today. Playing with Device Voice instead until your daily reset.`,
           code: 'voice_v1_quota_exceeded',
           voiceQuota,
         },

@@ -29,6 +29,7 @@ import { PersonaThinkingIndicator } from '@/components/PersonaThinkingIndicator'
 import { personaPreviewMeta, promptScenarios } from '@/components/home/personaShowcaseData';
 import { personas, personaList, PersonaId } from '@/lib/personas';
 import { VOICE_V1_QUOTA_LIMIT, type VoiceQuota } from '@/lib/personaVoices';
+import { getQuotaDayKey } from '@/lib/quotaSchedule';
 import { modelList } from '@/lib/models';
 import { speechService, type VoiceNotice } from '@/lib/speech';
 import {
@@ -100,6 +101,7 @@ interface ChatApiError extends Error {
 interface ChatClientUIProps {
   userId: string;
   initialUsage: { sent: number; limit: number };
+  initialQuotaDay?: string;
   initialVoiceQuota?: VoiceQuota;
   userRole?: 'admin' | 'user';
   username?: string;
@@ -111,6 +113,7 @@ interface ChatClientUIProps {
 export default function ChatClientUI({
   userId,
   initialUsage,
+  initialQuotaDay,
   initialVoiceQuota = { used: 0, limit: VOICE_V1_QUOTA_LIMIT },
   userRole = 'user',
   username,
@@ -159,6 +162,7 @@ export default function ChatClientUI({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const activePersonaIdRef = useRef<PersonaId>(selectedPersonaId);
+  const quotaDayRef = useRef<string>(initialQuotaDay ?? getQuotaDayKey());
 
   const selectedPersona = personas[selectedPersonaId];
   const matrixConfig = PERSONA_MATRIX_CONFIG[selectedPersonaId];
@@ -209,6 +213,30 @@ export default function ChatClientUI({
   useEffect(() => {
     return () => {
       speechService.stop();
+    };
+  }, []);
+
+  useEffect(() => {
+    const checkDayRollover = () => {
+      const currentDay = getQuotaDayKey();
+      if (currentDay !== quotaDayRef.current) {
+        quotaDayRef.current = currentDay;
+        setUsage((prev) => ({ ...prev, sent: 0 }));
+        setVoiceQuota((prev) => ({ ...prev, used: 0 }));
+      }
+    };
+
+    const intervalId = window.setInterval(checkDayRollover, 60_000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        checkDayRollover();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
@@ -552,7 +580,7 @@ export default function ChatClientUI({
     savedMessageCount >= HISTORY_LIMIT
       ? 'History limit reached (20/20). Clear chat to continue.'
       : isQuotaExceeded
-        ? 'Plan message limit reached.'
+        ? 'Daily message limit reached. Resets tomorrow.'
         : undefined;
 
   return (
@@ -975,7 +1003,10 @@ export default function ChatClientUI({
 
             {isQuotaExceeded && savedMessageCount < HISTORY_LIMIT && (
               <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-amber-950/30 border border-amber-500/25 text-xs text-amber-200">
-                <span>You have reached your plan message limit.</span>
+                <span>
+                  You have reached today&apos;s message limit. Quotas reset
+                  automatically every day.
+                </span>
                 <a
                   href="https://jrrd.dev"
                   target="_blank"

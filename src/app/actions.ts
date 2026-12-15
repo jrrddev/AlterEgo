@@ -4,8 +4,20 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { setSession, clearSession, getSession } from '@/lib/auth';
+import {
+  ensureDailyMessageQuota,
+  ensureDailyMessageQuotasBatch,
+  markMessageQuotaDay,
+} from '@/lib/quotaReset';
+import { getQuotaDayKey } from '@/lib/quotaSchedule';
+import {
+  getVoiceV1Quota,
+  resetAllVoiceV1Quotas,
+  resetVoiceV1Quota,
+  setVoiceV1Quota,
+  VOICE_V1_QUOTA_LIMIT,
+} from '@/lib/voiceQuota';
 
-const ADMIN_USER_SELECT = 'id, username, role, messages_sent, message_limit, created_at';
 const MAX_QUOTA_VALUE = 1_000_000;
 
 export interface AdminUserRecord {
@@ -14,7 +26,71 @@ export interface AdminUserRecord {
   role: 'admin' | 'user';
   messages_sent: number;
   message_limit: number;
+  voice_v1_used: number;
+  voice_v1_limit: number;
   created_at?: string;
+}
+
+function toSafeAdminUserBase(
+  row: Record<string, unknown>,
+  messagesSent: number,
+  voiceUsed: number,
+  voiceLimit: number
+): AdminUserRecord {
+  const rawLimit = Number(row.message_limit);
+  return {
+    id: String(row.id ?? ''),
+    username: String(row.username ?? ''),
+    role: row.role === 'admin' ? 'admin' : 'user',
+    messages_sent: messagesSent,
+    message_limit: Number.isFinite(rawLimit) ? Math.max(0, Math.trunc(rawLimit)) : 0,
+    voice_v1_used: voiceUsed,
+    voice_v1_limit: voiceLimit,
+    created_at: typeof row.created_at === 'string' ? row.created_at : undefined,
+  };
+}
+
+export async function hydrateAdminUser(
+  row: Record<string, unknown>
+): Promise<AdminUserRecord> {
+  const userId = String(row.id ?? '');
+  const dailyQuota = await ensureDailyMessageQuota(userId, row, {
+    skipCookieCheck: true,
+  });
+  const voiceQuota = await getVoiceV1Quota(userId, row, {
+    includeCookie: false,
+  });
+  return toSafeAdminUserBase(
+    row,
+    dailyQuota.messagesSent,
+    voiceQuota.used,
+    voiceQuota.limit
+  );
+}
+
+export async function hydrateAdminUsers(
+  rows: Record<string, unknown>[]
+): Promise<AdminUserRecord[]> {
+  const dailyMap = await ensureDailyMessageQuotasBatch(rows);
+  return await Promise.all(
+    rows.map(async (row) => {
+      const userId = String(row.id ?? '');
+      const daily = dailyMap.get(userId);
+      const rawSent = Number(row.messages_sent);
+      const messagesSent =
+        daily?.messagesSent ??
+        (Number.isFinite(rawSent) ? Math.max(0, Math.trunc(rawSent)) : 0);
+      const voiceQuota = await getVoiceV1Quota(userId, row, {
+        includeCookie: false,
+      });
+      return toSafeAdminUserBase(
+        row,
+        messagesSent,
+        voiceQuota.used,
+        voiceQuota.limit
+      );
+    })
+  );
 }
 
 async function requireAdmin() {
@@ -214,6 +290,11 @@ export async function adminCreateUser(formData: FormData) {
   const username = String(formData.get('username') ?? '').trim();
   const password = String(formData.get('password') ?? '');
   const limit = Number.parseInt(String(formData.get('limit') ?? ''), 10);
+  const voiceLimitRaw = formData.get('voiceLimit');
+  const voiceLimit =
+    voiceLimitRaw === null || String(voiceLimitRaw).trim() === ''
+      ? VOICE_V1_QUOTA_LIMIT
+      : Number.parseInt(String(voiceLimitRaw), 10);
   const roleRaw = String(formData.get('role') ?? 'user');
   const role = roleRaw === 'admin' ? 'admin' : 'user';
 
@@ -222,6 +303,7 @@ export async function adminCreateUser(formData: FormData) {
     username.length > 64 ||
     password.trim().length === 0 ||
     !isValidQuota(limit) ||
+    !isValidQuota(voiceLimit) ||
     (roleRaw !== 'admin' && roleRaw !== 'user')
   ) {
     return { error: 'Please provide a valid username, password, role, and quota.' };
@@ -230,18 +312,30 @@ export async function adminCreateUser(formData: FormData) {
   const { data, error } = await supabase
     .from('app_users')
     .insert([{ username, password, role, message_limit: limit }])
-    .select(ADMIN_USER_SELECT)
+    .select('*')
     .single();
 
-  if (error) {
-    if (error.code === '23505') {
+  if (error || !data) {
+    if (error?.code === '23505') {
       return { error: 'That username is already taken.' };
     }
-    return { error: error.message };
+    return { error: error?.message || 'Failed to create user.' };
   }
 
+  const createdRow = data as Record<string, unknown>;
+  const createdId = String(createdRow.id ?? '');
+  const today = getQuotaDayKey();
+  markMessageQuotaDay(createdId, today);
+  if ('quota_reset_date' in createdRow) {
+    await supabase
+      .from('app_users')
+      .update({ quota_reset_date: today })
+      .eq('id', createdId);
+  }
+  await setVoiceV1Quota(createdId, { used: 0, limit: voiceLimit }, createdRow);
+
   revalidatePath('/admin');
-  return { success: true, user: data as AdminUserRecord };
+  return { success: true, user: await hydrateAdminUser(createdRow) };
 }
 
 export async function adminResetUserQuota(userId: string) {
@@ -254,20 +348,58 @@ export async function adminResetUserQuota(userId: string) {
     return { error: 'Invalid user ID.' };
   }
 
+  const today = getQuotaDayKey();
   const { data, error } = await supabase
     .from('app_users')
     .update({ messages_sent: 0 })
     .eq('id', userId)
-    .select(ADMIN_USER_SELECT)
+    .select('*')
     .single();
 
   if (error || !data) {
     return { error: error?.message || 'Failed to reset user quota.' };
   }
 
+  const updatedRow = data as Record<string, unknown>;
+  if ('quota_reset_date' in updatedRow) {
+    await supabase
+      .from('app_users')
+      .update({ quota_reset_date: today })
+      .eq('id', userId);
+  }
+  markMessageQuotaDay(userId, today);
+
   revalidatePath('/admin');
   revalidatePath('/chat');
-  return { success: true, user: data as AdminUserRecord };
+  return { success: true, user: await hydrateAdminUser(updatedRow) };
+}
+
+export async function adminResetUserVoiceQuota(userId: string) {
+  const auth = await requireAdmin();
+  if (!auth) {
+    return { error: 'Unauthorized' };
+  }
+
+  if (typeof userId !== 'string' || userId.trim().length === 0) {
+    return { error: 'Invalid user ID.' };
+  }
+
+  const { data, error } = await supabase
+    .from('app_users')
+    .select('*')
+    .eq('id', userId)
+    .single();
+
+  if (error || !data) {
+    return { error: error?.message || 'User not found.' };
+  }
+
+  const userRow = data as Record<string, unknown>;
+  await resetVoiceV1Quota(userId, userRow);
+
+  revalidatePath('/admin');
+  revalidatePath('/chat');
+  return { success: true, user: await hydrateAdminUser(userRow) };
 }
 
 export async function adminUpdateUserQuota(userId: string, messageLimit: number) {
@@ -284,7 +416,7 @@ export async function adminUpdateUserQuota(userId: string, messageLimit: number)
     .from('app_users')
     .update({ message_limit: messageLimit })
     .eq('id', userId)
-    .select(ADMIN_USER_SELECT)
+    .select('*')
     .single();
 
   if (error || !data) {
@@ -293,7 +425,7 @@ export async function adminUpdateUserQuota(userId: string, messageLimit: number)
 
   revalidatePath('/admin');
   revalidatePath('/chat');
-  return { success: true, user: data as AdminUserRecord };
+  return { success: true, user: await hydrateAdminUser(data as Record<string, unknown>) };
 }
 
 export interface AdminUpdateUserSettingsInput {
@@ -302,6 +434,8 @@ export interface AdminUpdateUserSettingsInput {
   role: 'admin' | 'user';
   messageLimit: number;
   messagesSent: number;
+  voiceUsed?: number;
+  voiceLimit?: number;
   newPassword?: string;
 }
 
@@ -326,7 +460,12 @@ export async function adminUpdateUserSettings(input: AdminUpdateUserSettingsInpu
     return { error: 'Invalid role selected.' };
   }
 
-  if (!isValidQuota(input.messageLimit) || !isValidQuota(input.messagesSent)) {
+  if (
+    !isValidQuota(input.messageLimit) ||
+    !isValidQuota(input.messagesSent) ||
+    (input.voiceUsed !== undefined && !isValidQuota(input.voiceUsed)) ||
+    (input.voiceLimit !== undefined && !isValidQuota(input.voiceLimit))
+  ) {
     return { error: `Quota values must be whole numbers between 0 and ${MAX_QUOTA_VALUE.toLocaleString()}.` };
   }
 
@@ -355,7 +494,7 @@ export async function adminUpdateUserSettings(input: AdminUpdateUserSettingsInpu
     .from('app_users')
     .update(updates)
     .eq('id', userId)
-    .select(ADMIN_USER_SELECT)
+    .select('*')
     .single();
 
   if (error || !data) {
@@ -363,6 +502,24 @@ export async function adminUpdateUserSettings(input: AdminUpdateUserSettingsInpu
       return { error: 'That username is already taken.' };
     }
     return { error: error?.message || 'Failed to update user settings.' };
+  }
+
+  const updatedRow = data as Record<string, unknown>;
+  const today = getQuotaDayKey();
+  markMessageQuotaDay(userId, today);
+  if ('quota_reset_date' in updatedRow) {
+    await supabase
+      .from('app_users')
+      .update({ quota_reset_date: today })
+      .eq('id', userId);
+  }
+
+  if (input.voiceUsed !== undefined || input.voiceLimit !== undefined) {
+    await setVoiceV1Quota(
+      userId,
+      { used: input.voiceUsed, limit: input.voiceLimit },
+      updatedRow
+    );
   }
 
   if (userId === auth.session.userId) {
@@ -376,7 +533,104 @@ export async function adminUpdateUserSettings(input: AdminUpdateUserSettingsInpu
 
   revalidatePath('/admin');
   revalidatePath('/chat');
-  return { success: true, user: data as AdminUserRecord };
+  return { success: true, user: await hydrateAdminUser(updatedRow) };
+}
+
+export async function adminResetAllMessageQuotas() {
+  const auth = await requireAdmin();
+  if (!auth) {
+    return { error: 'Unauthorized' };
+  }
+
+  const today = getQuotaDayKey();
+  const { data: updatedRows, error } = await supabase
+    .from('app_users')
+    .update({ messages_sent: 0 })
+    .gte('messages_sent', 0)
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error || !updatedRows) {
+    return { error: error?.message || 'Failed to reset all message quotas.' };
+  }
+
+  const rows = updatedRows as Record<string, unknown>[];
+  if (rows.some((r) => 'quota_reset_date' in r)) {
+    await supabase
+      .from('app_users')
+      .update({ quota_reset_date: today })
+      .gte('messages_sent', 0);
+  }
+  for (const row of rows) {
+    if (typeof row.id === 'string') {
+      markMessageQuotaDay(row.id, today);
+    }
+  }
+
+  revalidatePath('/admin');
+  revalidatePath('/chat');
+  return { success: true, users: await hydrateAdminUsers(rows) };
+}
+
+export async function adminResetAllVoiceQuotas() {
+  const auth = await requireAdmin();
+  if (!auth) {
+    return { error: 'Unauthorized' };
+  }
+
+  const { data, error } = await supabase
+    .from('app_users')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error || !data) {
+    return { error: error?.message || 'Failed to load users for voice reset.' };
+  }
+
+  const rows = data as Record<string, unknown>[];
+  await resetAllVoiceV1Quotas(rows);
+
+  revalidatePath('/admin');
+  revalidatePath('/chat');
+  return { success: true, users: await hydrateAdminUsers(rows) };
+}
+
+export async function adminResetAllQuotas() {
+  const auth = await requireAdmin();
+  if (!auth) {
+    return { error: 'Unauthorized' };
+  }
+
+  const today = getQuotaDayKey();
+  const { data: updatedRows, error } = await supabase
+    .from('app_users')
+    .update({ messages_sent: 0 })
+    .gte('messages_sent', 0)
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error || !updatedRows) {
+    return { error: error?.message || 'Failed to reset all quotas.' };
+  }
+
+  const rows = updatedRows as Record<string, unknown>[];
+  if (rows.some((r) => 'quota_reset_date' in r)) {
+    await supabase
+      .from('app_users')
+      .update({ quota_reset_date: today })
+      .gte('messages_sent', 0);
+  }
+  for (const row of rows) {
+    if (typeof row.id === 'string') {
+      markMessageQuotaDay(row.id, today);
+    }
+  }
+
+  await resetAllVoiceV1Quotas(rows);
+
+  revalidatePath('/admin');
+  revalidatePath('/chat');
+  return { success: true, users: await hydrateAdminUsers(rows) };
 }
 
 export async function adminClearUserHistory(userId: string) {

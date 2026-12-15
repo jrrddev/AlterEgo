@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.34-beta 12-15-2026
+### Updates
+Daily Auto-Reset Quotas & Admin Dashboard Rework
+- Added automatic daily resets for both message and Voice V1 quotas, with live reset countdowns in Settings and Usage limits
+- Updated Account and Voice settings to show daily remaining message and Voice V1 quotas side by side
+- Reworked the Admin Dashboard with a global daily reset overview, Voice V1 usage tracking, per-user and bulk Voice V1 reset controls, and quick user filters
+
 ## v1.3.33-beta 12-15-2026
 ### Design Improvements
 Cleaner Settings & Mobile Voice Layout

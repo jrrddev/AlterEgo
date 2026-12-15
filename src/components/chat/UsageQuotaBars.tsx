@@ -1,5 +1,7 @@
 'use client';
 
+import { DailyResetText } from '@/components/DailyResetText';
+
 interface UsageQuotaBarsProps {
   remainingMessages: number;
   messageLimit: number;
@@ -9,6 +11,7 @@ interface UsageQuotaBarsProps {
   historyLimit: number;
   isUnlimited: boolean;
   accentRgb: [number, number, number];
+  showResetNote?: boolean;
 }
 
 export function UsageQuotaBars({
@@ -20,6 +23,7 @@ export function UsageQuotaBars({
   historyLimit,
   isUnlimited,
   accentRgb,
+  showResetNote = true,
 }: UsageQuotaBarsProps) {
   const [r, g, b] = accentRgb;
   const accentColor = `rgb(${r}, ${g}, ${b})`;
@@ -117,6 +121,11 @@ export function UsageQuotaBars({
           </div>
         </div>
       ))}
+      {showResetNote && (
+        <div className="pt-2 border-t border-white/[0.06] text-[10px] text-zinc-500">
+          <DailyResetText variant="short" />
+        </div>
+      )}
     </div>
   );
 }

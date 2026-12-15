@@ -29,6 +29,7 @@ import {
 } from '@/app/actions';
 import { PersonaSigil } from '@/components/PersonaAvatar';
 import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
+import { DailyResetText } from '@/components/DailyResetText';
 import { personaPreviewMeta } from '@/components/home/personaShowcaseData';
 import { modelList } from '@/lib/models';
 import { personas, personaList, type PersonaId } from '@/lib/personas';
@@ -587,27 +588,70 @@ export function SettingsModal({
                     </div>
                   </div>
 
-                  <div className="pt-2.5 border-t border-white/[0.06] space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-zinc-400">Message quota</span>
-                      <span className="font-mono text-[11px] text-zinc-200">
-                        {userRole === 'admin'
-                          ? 'Unlimited'
-                          : `${remainingQuota} / ${usage.limit} remaining`}
+                  <div className="pt-3 border-t border-white/[0.06] space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                        Daily quotas
                       </span>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{
-                          width: userRole === 'admin' ? '100%' : `${quotaPct}%`,
-                          backgroundColor:
-                            userRole !== 'admin' && remainingQuota <= 3
-                              ? '#f87171'
-                              : `rgb(${r}, ${g}, ${b})`,
-                        }}
+                      <DailyResetText
+                        variant="short"
+                        className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/[0.04] border border-white/10 text-zinc-300"
                       />
                     </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-zinc-400">Message quota</span>
+                        <span className="font-mono text-[11px] text-zinc-200">
+                          {userRole === 'admin'
+                            ? 'Unlimited'
+                            : `${remainingQuota} / ${usage.limit} left today`}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: userRole === 'admin' ? '100%' : `${quotaPct}%`,
+                            backgroundColor:
+                              userRole !== 'admin' && remainingQuota <= 0
+                                ? '#f87171'
+                                : userRole !== 'admin' && remainingQuota <= 3
+                                  ? '#fbbf24'
+                                  : `rgb(${r}, ${g}, ${b})`,
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-zinc-400">Voice V1 quota</span>
+                        <span className="font-mono text-[11px] text-zinc-200">
+                          {isVoiceV1Unlimited
+                            ? 'Unlimited'
+                            : `${remainingVoiceV1} / ${voiceQuota.limit} left today`}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: isVoiceV1Unlimited ? '100%' : `${voiceV1Pct}%`,
+                            backgroundColor:
+                              !isVoiceV1Unlimited && remainingVoiceV1 <= 0
+                                ? '#f87171'
+                                : !isVoiceV1Unlimited && remainingVoiceV1 <= 2
+                                  ? '#fbbf24'
+                                  : `rgb(${r}, ${g}, ${b})`,
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-zinc-500">
+                      <DailyResetText variant="full" />
+                    </p>
                   </div>
                 </div>
 
@@ -1000,11 +1044,17 @@ export function SettingsModal({
                     {effectiveVoiceMode === 'groq' && (
                       <div className="rounded-xl bg-white/[0.025] border border-white/[0.08] p-3 space-y-2">
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-medium text-zinc-200">
-                            Voice V1 quota
-                          </span>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-medium text-zinc-200">
+                              Voice V1 daily quota
+                            </span>
+                            <DailyResetText
+                              variant="short"
+                              className="text-[10px] text-zinc-400 hidden sm:inline"
+                            />
+                          </div>
                           <span
-                            className={`font-mono text-[11px] ${
+                            className={`font-mono text-[11px] shrink-0 ${
                               !isVoiceV1Unlimited && remainingVoiceV1 <= 0
                                 ? 'text-red-400'
                                 : !isVoiceV1Unlimited && remainingVoiceV1 <= 2
@@ -1014,7 +1064,7 @@ export function SettingsModal({
                           >
                             {isVoiceV1Unlimited
                               ? 'Unlimited'
-                              : `${remainingVoiceV1} / ${voiceQuota.limit} left`}
+                              : `${remainingVoiceV1} / ${voiceQuota.limit} left today`}
                           </span>
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
@@ -1032,7 +1082,7 @@ export function SettingsModal({
                           />
                         </div>
                         <p className="text-[11px] text-zinc-500 leading-relaxed">
-                          Voice V1 is limited per user and automatically falls back to Device Voice if its limit is reached.
+                          <DailyResetText variant="short" /> · Automatically falls back to Device Voice if today&apos;s limit is reached.
                         </p>
                       </div>
                     )}
@@ -1048,7 +1098,7 @@ export function SettingsModal({
                           <div className="flex items-start sm:items-center gap-2 min-w-0">
                             <AlertCircle size={14} className="shrink-0 text-amber-400 mt-0.5 sm:mt-0" />
                             <span>
-                              You have used all {voiceQuota.limit} Voice V1 plays. Spoken replies will use Device Voice.
+                              You have used all {voiceQuota.limit} Voice V1 plays for today. Spoken replies will use Device Voice until tomorrow&apos;s reset.
                             </span>
                           </div>
                           <button
