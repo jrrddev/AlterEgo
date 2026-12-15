@@ -21,6 +21,7 @@ import { MessageBubble, type Message } from '@/components/chat/MessageBubble';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { ChatPixelBackdrop } from '@/components/chat/ChatPixelBackdrop';
 import { SettingsModal, type SettingsTab } from '@/components/chat/SettingsModal';
+import { UsageQuotaBars } from '@/components/chat/UsageQuotaBars';
 import { AlterEgoLogo } from '@/components/AlterEgoLogo';
 import { PersonaAvatar, PersonaSigil } from '@/components/PersonaAvatar';
 import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
@@ -172,9 +173,8 @@ export default function ChatClientUI({
 
   const savedMessageCount = messages.filter((m) => !m.isError).length;
   const remainingQuota = Math.max(0, usage.limit - usage.sent);
+  const remainingVoiceQuota = Math.max(0, voiceQuota.limit - voiceQuota.used);
   const isQuotaExceeded = userRole !== 'admin' && remainingQuota <= 0;
-  const quotaPct =
-    usage.limit > 0 ? Math.min(100, Math.round((remainingQuota / usage.limit) * 100)) : 0;
 
   useEffect(() => {
     activePersonaIdRef.current = selectedPersonaId;
@@ -619,44 +619,17 @@ export default function ChatClientUI({
         {/* Compact Sidebar Footer */}
         <div className="p-3 border-t border-white/[0.08] space-y-2.5 bg-black/20 shrink-0">
           {/* Usage Card */}
-          <div className="px-2.5 py-2 rounded-lg bg-white/[0.03] border border-white/[0.06] space-y-2">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-zinc-400">Message quota</span>
-                <span className="font-mono text-[11px] text-zinc-200">
-                  {userRole === 'admin'
-                    ? 'Unlimited'
-                    : `${remainingQuota} / ${usage.limit}`}
-                </span>
-              </div>
-              <div className="h-1 w-full rounded-full bg-white/[0.07] overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-300"
-                  style={{
-                    width: userRole === 'admin' ? '100%' : `${quotaPct}%`,
-                    backgroundColor:
-                      userRole !== 'admin' && remainingQuota <= 3
-                        ? '#f87171'
-                        : `rgb(${r}, ${g}, ${b})`,
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="pt-1.5 border-t border-white/[0.06] flex items-center justify-between gap-2 text-xs">
-              <span className="text-zinc-400">Chat history</span>
-              <span
-                className={`font-mono text-[11px] ${
-                  savedMessageCount >= HISTORY_LIMIT
-                    ? 'text-red-400'
-                    : savedMessageCount >= HISTORY_LIMIT - 4
-                      ? 'text-amber-400'
-                      : 'text-zinc-300'
-                }`}
-              >
-                {savedMessageCount} / {HISTORY_LIMIT}
-              </span>
-            </div>
+          <div className="px-2.5 py-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+            <UsageQuotaBars
+              remainingMessages={remainingQuota}
+              messageLimit={usage.limit}
+              remainingVoice={remainingVoiceQuota}
+              voiceLimit={voiceQuota.limit}
+              savedMessages={savedMessageCount}
+              historyLimit={HISTORY_LIMIT}
+              isUnlimited={userRole === 'admin'}
+              accentRgb={[r, g, b]}
+            />
           </div>
 
           {/* Utility Links */}
@@ -1077,6 +1050,10 @@ export default function ChatClientUI({
               onToggleMute={handleToggleMute}
               remainingQuota={remainingQuota}
               quotaLimit={usage.limit}
+              remainingVoiceQuota={remainingVoiceQuota}
+              voiceQuotaLimit={voiceQuota.limit}
+              savedMessageCount={savedMessageCount}
+              historyLimit={HISTORY_LIMIT}
               isUnlimited={userRole === 'admin'}
               selectedModelId={selectedModelId}
               onSelectModel={handleServerChange}

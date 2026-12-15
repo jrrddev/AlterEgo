@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.32-beta 12-15-2026
+### Design Improvements
+Unified Usage Limits in Sidebar & Chat Box
+- Added Voice quota and matching progress bars across Message quota, Voice quota, and Chat history in the left sidebar
+- Replaced the chat box quota counter with a clickable Usage limits button that opens a compact box showing all three limits
+
 ## v1.3.31-beta 12-15-2026
 ### Updates
 Voice V1 Quota & Limit Reminders

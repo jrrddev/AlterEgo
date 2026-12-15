@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useRef, useEffect, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
-import { ArrowUp, Loader2, Volume2, VolumeX } from 'lucide-react';
+import { ArrowUp, ChevronUp, Loader2, Volume2, VolumeX } from 'lucide-react';
 import { Persona } from '@/lib/personas';
 import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
 import { ModelSelector } from '@/components/chat/ModelSelector';
+import { UsageQuotaBars } from '@/components/chat/UsageQuotaBars';
 
 export const MAX_CHAT_MESSAGE_LENGTH = 100;
 
@@ -18,6 +19,10 @@ interface ChatInputProps {
   onToggleMute: () => void;
   remainingQuota: number;
   quotaLimit: number;
+  remainingVoiceQuota: number;
+  voiceQuotaLimit: number;
+  savedMessageCount: number;
+  historyLimit: number;
   isUnlimited?: boolean;
   selectedModelId: string;
   onSelectModel: (modelId: string) => void;
@@ -35,6 +40,10 @@ export function ChatInput({
   onToggleMute,
   remainingQuota,
   quotaLimit,
+  remainingVoiceQuota,
+  voiceQuotaLimit,
+  savedMessageCount,
+  historyLimit,
   isUnlimited = false,
   selectedModelId,
   onSelectModel,
@@ -43,9 +52,37 @@ export function ChatInput({
 }: ChatInputProps) {
   const [input, setInput] = useState('');
   const [isFocused, setIsFocused] = useState(false);
+  const [limitsOpen, setLimitsOpen] = useState(false);
   const internalRef = useRef<HTMLTextAreaElement>(null);
+  const limitsRef = useRef<HTMLDivElement>(null);
   const textareaRef = inputRef ?? internalRef;
   const [r, g, b] = PERSONA_MATRIX_CONFIG[persona.id].rgb;
+
+  useEffect(() => {
+    if (!limitsOpen) return;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        limitsRef.current &&
+        !limitsRef.current.contains(e.target as Node)
+      ) {
+        setLimitsOpen(false);
+      }
+    };
+
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLimitsOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [limitsOpen]);
 
   const handleSubmit = (e?: FormEvent) => {
     e?.preventDefault();
@@ -93,13 +130,12 @@ export function ChatInput({
     !isLoading &&
     !disabled;
 
-  const quotaColorClass = isUnlimited
-    ? 'text-zinc-500'
-    : remainingQuota <= 0
-      ? 'text-red-400'
-      : remainingQuota <= 3
-        ? 'text-amber-400'
-        : 'text-zinc-500';
+  const isAnyLimitReached =
+    (!isUnlimited && (remainingQuota <= 0 || remainingVoiceQuota <= 0)) ||
+    savedMessageCount >= historyLimit;
+  const isAnyLimitLow =
+    (!isUnlimited && (remainingQuota <= 3 || remainingVoiceQuota <= 2)) ||
+    savedMessageCount >= historyLimit - 4;
 
   return (
     <div className="w-full relative">
@@ -150,18 +186,58 @@ export function ChatInput({
               <span className="hidden sm:inline">{isMuted ? 'Muted' : 'Voice on'}</span>
             </button>
 
-            {isUnlimited ? (
-              <span className="text-[11px] text-zinc-500 px-1.5">
-                Quota: Unlimited
-              </span>
-            ) : (
-              <span
-                title={`Account message quota: ${remainingQuota} of ${quotaLimit} remaining`}
-                className={`text-[11px] px-1.5 ${quotaColorClass}`}
+            <div ref={limitsRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setLimitsOpen((prev) => !prev)}
+                aria-haspopup="dialog"
+                aria-expanded={limitsOpen}
+                title="View usage limits"
+                className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  isAnyLimitReached
+                    ? limitsOpen
+                      ? 'bg-red-500/15 text-red-300'
+                      : 'text-red-400 hover:bg-red-500/10'
+                    : isAnyLimitLow
+                      ? limitsOpen
+                        ? 'bg-amber-500/15 text-amber-300'
+                        : 'text-amber-400 hover:bg-amber-500/10'
+                      : limitsOpen
+                        ? 'bg-white/[0.07] text-zinc-100'
+                        : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05]'
+                }`}
               >
-                Quota: <span className="font-mono">{remainingQuota}</span> left
-              </span>
-            )}
+                <span>Usage limits</span>
+                <ChevronUp
+                  size={12}
+                  className={`shrink-0 transition-transform duration-150 ${
+                    limitsOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {limitsOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Usage limits"
+                  className="absolute left-0 bottom-full mb-2 w-60 max-w-[calc(100vw-2rem)] rounded-xl bg-[#111116] border border-white/10 shadow-2xl p-3 z-50 animate-fade-in"
+                >
+                  <div className="font-pixel-dots text-[10px] uppercase tracking-wider text-zinc-500 mb-2.5">
+                    Usage limits
+                  </div>
+                  <UsageQuotaBars
+                    remainingMessages={remainingQuota}
+                    messageLimit={quotaLimit}
+                    remainingVoice={remainingVoiceQuota}
+                    voiceLimit={voiceQuotaLimit}
+                    savedMessages={savedMessageCount}
+                    historyLimit={historyLimit}
+                    isUnlimited={isUnlimited}
+                    accentRgb={[r, g, b]}
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
