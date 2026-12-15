@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { personas, type PersonaId } from '@/lib/personas';
 import {
+  AI_VOICE_UNLOCKED,
   buildPersonaTtsPrompt,
   isValidAiVoiceName,
   personaVoiceProfiles,
@@ -80,6 +81,13 @@ function toWavBuffer(base64Data: string, mimeType: string): Buffer {
 
 export async function POST(req: Request) {
   try {
+    if (!AI_VOICE_UNLOCKED) {
+      return NextResponse.json(
+        { error: 'Realistic AI voice is currently locked.' },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });

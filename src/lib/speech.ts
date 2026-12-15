@@ -1,5 +1,6 @@
 import type { PersonaId } from '@/lib/personas';
 import {
+  AI_VOICE_UNLOCKED,
   personaVoiceProfiles,
   prepareTextForSpeech,
   type GeminiVoiceName,
@@ -30,7 +31,7 @@ function clamp(value: number, min: number, max: number): number {
 export class SpeechService {
   private synth: SpeechSynthesis | null = null;
   private preferredVoiceURI: string | null = null;
-  private preferredVoiceMode: VoiceMode = 'ai';
+  private preferredVoiceMode: VoiceMode = 'browser';
   private preferredAiVoiceName: GeminiVoiceName | null = null;
   private isMuted: boolean = true;
   private voiceListeners = new Set<() => void>();
@@ -308,7 +309,12 @@ export class SpeechService {
         : this.preferredAiVoiceName;
     const rateMultiplier = options?.rateMultiplier ?? options?.rate ?? 1.0;
 
-    if (mode === 'browser' || typeof fetch === 'undefined' || typeof Audio === 'undefined') {
+    if (
+      !AI_VOICE_UNLOCKED ||
+      mode === 'browser' ||
+      typeof fetch === 'undefined' ||
+      typeof Audio === 'undefined'
+    ) {
       this.speakWithBrowserSpeech(spokenText, currentToken, options);
       return;
     }

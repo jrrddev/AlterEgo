@@ -1,5 +1,8 @@
 import type { PersonaId } from '@/lib/personas';
 
+export const AI_VOICE_UNLOCKED =
+  process.env.NEXT_PUBLIC_ENABLE_AI_VOICE === 'true';
+
 export type GeminiVoiceName =
   | 'Orus'
   | 'Fenrir'

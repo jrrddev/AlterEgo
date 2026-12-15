@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Lock,
   LogOut,
   Play,
   RotateCcw,
@@ -33,6 +34,7 @@ import { modelList } from '@/lib/models';
 import { personas, personaList, type PersonaId } from '@/lib/personas';
 import {
   AI_VOICE_OPTIONS,
+  AI_VOICE_UNLOCKED,
   isValidAiVoiceName,
   personaVoiceProfiles,
 } from '@/lib/personaVoices';
@@ -318,6 +320,9 @@ export function SettingsModal({
 
   const personaMeta = personaPreviewMeta[activePersonaId];
   const voiceProfile = personaVoiceProfiles[activePersonaId];
+  const effectiveVoiceMode: VoiceMode = AI_VOICE_UNLOCKED
+    ? preferences.voiceMode
+    : 'browser';
   const effectiveRate = Number(
     (personaMeta.rate * preferences.voiceRateMultiplier).toFixed(2)
   );
@@ -333,7 +338,7 @@ export function SettingsModal({
 
     speechService.speak(voiceProfile.previewLine, {
       personaId: activePersonaId,
-      mode: preferences.voiceMode,
+      mode: effectiveVoiceMode,
       aiVoiceName: preferences.aiVoiceName,
       rateMultiplier: preferences.voiceRateMultiplier,
       pitchMultiplier: preferences.voicePitchMultiplier,
@@ -836,34 +841,49 @@ export function SettingsModal({
                       <span className="text-xs font-medium text-zinc-200 block">
                         Voice engine
                       </span>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {(
                           [
                             {
-                              id: 'ai' as VoiceMode,
-                              title: 'Realistic AI Voice',
-                              desc: 'Natural persona-acted tone',
-                            },
-                            {
                               id: 'browser' as VoiceMode,
                               title: 'Device Voice',
-                              desc: 'Instant browser speech',
+                              desc: 'Free persona-tuned speech',
+                              locked: false,
+                            },
+                            {
+                              id: 'ai' as VoiceMode,
+                              title: 'Realistic AI Voice',
+                              desc: AI_VOICE_UNLOCKED
+                                ? 'Natural persona-acted tone'
+                                : 'Studio persona voices',
+                              locked: !AI_VOICE_UNLOCKED,
                             },
                           ] as const
                         ).map((option) => {
-                          const selected = preferences.voiceMode === option.id;
+                          const selected =
+                            !option.locked && effectiveVoiceMode === option.id;
                           return (
                             <button
                               key={option.id}
                               type="button"
+                              disabled={option.locked}
+                              aria-disabled={option.locked}
+                              title={
+                                option.locked
+                                  ? 'Realistic AI Voice is currently locked'
+                                  : undefined
+                              }
                               onClick={() => {
+                                if (option.locked) return;
                                 stopPreview();
                                 onUpdatePreferences({ voiceMode: option.id });
                               }}
-                              className={`text-left px-3 py-2.5 rounded-xl border transition-all cursor-pointer ${
-                                selected
-                                  ? 'text-white'
-                                  : 'bg-white/[0.02] border-white/[0.08] text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200'
+                              className={`text-left px-3 py-2.5 rounded-xl border transition-all ${
+                                option.locked
+                                  ? 'bg-white/[0.015] border-white/[0.06] text-zinc-500 opacity-75 cursor-not-allowed'
+                                  : selected
+                                    ? 'text-white cursor-pointer'
+                                    : 'bg-white/[0.02] border-white/[0.08] text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200 cursor-pointer'
                               }`}
                               style={
                                 selected
@@ -874,7 +894,17 @@ export function SettingsModal({
                                   : undefined
                               }
                             >
-                              <div className="text-xs font-semibold">{option.title}</div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-semibold">
+                                  {option.title}
+                                </span>
+                                {option.locked && (
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[10px] font-medium text-zinc-400 shrink-0">
+                                    <Lock size={10} />
+                                    <span>Locked</span>
+                                  </span>
+                                )}
+                              </div>
                               <div className="text-[11px] text-zinc-400 mt-0.5">
                                 {option.desc}
                               </div>
@@ -915,7 +945,7 @@ export function SettingsModal({
                       </div>
                     </div>
 
-                    {preferences.voiceMode === 'ai' ? (
+                    {effectiveVoiceMode === 'ai' ? (
                       <div>
                         <label
                           htmlFor="settings-ai-voice-select"
@@ -974,6 +1004,9 @@ export function SettingsModal({
                             </option>
                           ))}
                         </select>
+                        <p className="text-[11px] text-zinc-500 mt-1.5">
+                          Auto selects the closest built-in voice, accent, pitch, and pace for each persona.
+                        </p>
                       </div>
                     )}
 
@@ -985,7 +1018,7 @@ export function SettingsModal({
                         </label>
                         <span className="font-mono text-[11px] text-zinc-300">
                           {preferences.voiceRateMultiplier.toFixed(2)}x
-                          {preferences.voiceMode === 'browser' && (
+                          {effectiveVoiceMode === 'browser' && (
                             <span className="text-zinc-500 ml-1.5">
                               ({effectiveRate}x for {activePersona.name})
                             </span>
@@ -1010,7 +1043,7 @@ export function SettingsModal({
                     </div>
 
                     {/* Voice Pitch (Browser mode) */}
-                    {preferences.voiceMode === 'browser' && (
+                    {effectiveVoiceMode === 'browser' && (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
                           <label htmlFor="settings-voice-pitch" className="font-medium text-zinc-200">

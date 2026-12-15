@@ -8,6 +8,7 @@ import {
   PersonaId,
 } from '@/lib/personas';
 import { personaPreviewMeta, promptScenarios } from './personaShowcaseData';
+import { AI_VOICE_UNLOCKED } from '@/lib/personaVoices';
 import { speechService } from '@/lib/speech';
 import { PersonaAvatar, PersonaSigil } from '@/components/PersonaAvatar';
 import { PersonaThinkingIndicator } from '@/components/PersonaThinkingIndicator';
@@ -91,7 +92,7 @@ export function HeroChatPreview({
     const requestKey = currentKey;
     speechService.speak(replyText, {
       personaId: activePersonaId,
-      mode: 'ai',
+      mode: AI_VOICE_UNLOCKED ? 'ai' : 'browser',
       ignoreMute: true,
       onLoadingChange: (loading) => {
         setLoadingKey((curr) => (loading ? requestKey : curr === requestKey ? null : curr));

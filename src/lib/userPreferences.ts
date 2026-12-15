@@ -1,5 +1,9 @@
 import { personas, type PersonaId } from '@/lib/personas';
-import { isValidAiVoiceName, type GeminiVoiceName } from '@/lib/personaVoices';
+import {
+  AI_VOICE_UNLOCKED,
+  isValidAiVoiceName,
+  type GeminiVoiceName,
+} from '@/lib/personaVoices';
 
 export type VoiceMode = 'ai' | 'browser';
 
@@ -15,7 +19,7 @@ export interface UserPreferences {
 }
 
 export const DEFAULT_USER_PREFERENCES: UserPreferences = Object.freeze({
-  voiceMode: 'ai',
+  voiceMode: 'browser',
   aiVoiceName: null,
   voiceURI: null,
   voiceRateMultiplier: 1.0,
@@ -54,7 +58,7 @@ function sanitizePreferences(rawObj: unknown): UserPreferences {
       : DEFAULT_USER_PREFERENCES.defaultPersonaId;
 
   const voiceMode: VoiceMode =
-    parsed.voiceMode === 'browser' ? 'browser' : DEFAULT_USER_PREFERENCES.voiceMode;
+    AI_VOICE_UNLOCKED && parsed.voiceMode === 'ai' ? 'ai' : 'browser';
 
   const aiVoiceName = isValidAiVoiceName(parsed.aiVoiceName)
     ? parsed.aiVoiceName
