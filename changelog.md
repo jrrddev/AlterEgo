@@ -5,7 +5,7 @@
 Expressive Persona Voices
 - Added fast, realistic spoken replies that automatically match each personality's voice and vocal tone
 - Tuned distinct delivery styles across all seven personas, from a gravelly detective and British Victorian lord to an energetic coach and calm Zen master
-- Updated Voice Settings with Fast AI Voice, free Device Voice, a locked Studio AI Voice tier, and a persona-styled voice preview
+- Updated Voice Settings with Voice V1, free Device Voice, a locked Voice V2 tier, and a persona-styled voice preview
 
 ## v1.3.28-beta 12-15-2026
 ### Updates

@@ -853,7 +853,7 @@ export function SettingsModal({
                           [
                             {
                               id: 'groq' as VoiceMode,
-                              title: 'Groq AI Voice',
+                              title: 'Voice V1',
                               desc: 'Fast expressive voices',
                               locked: false,
                             },
@@ -865,8 +865,8 @@ export function SettingsModal({
                             },
                             {
                               id: 'ai' as VoiceMode,
-                              title: 'Studio AI Voice',
-                              desc: 'Premium voice tier',
+                              title: 'Voice V2',
+                              desc: 'Ultra neural voices',
                               locked: !AI_VOICE_UNLOCKED,
                             },
                           ] as const
@@ -881,7 +881,7 @@ export function SettingsModal({
                               aria-disabled={option.locked}
                               title={
                                 option.locked
-                                  ? 'Studio AI Voice is currently locked'
+                                  ? 'Voice V2 is currently locked'
                                   : undefined
                               }
                               onClick={() => {
@@ -972,7 +972,7 @@ export function SettingsModal({
                               rel="noopener noreferrer"
                               className="inline-block underline underline-offset-2 font-medium text-amber-300 hover:text-white"
                             >
-                              Open Groq Console to accept terms
+                              Complete one-time activation
                             </a>
                           )}
                         </div>

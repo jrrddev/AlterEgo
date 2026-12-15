@@ -193,7 +193,7 @@ async function synthesizeWithGroq(
           return NextResponse.json(
             {
               error:
-                'Accept Canopy Labs Orpheus terms in your Groq Console to activate Groq AI Voice.',
+                'One-time voice model terms acceptance is required in your API console to enable Voice V1.',
               code: 'model_terms_required',
               termsUrl: GROQ_TERMS_URL,
             },
