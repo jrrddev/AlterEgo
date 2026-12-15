@@ -533,20 +533,19 @@ export function AdminClientUI({
   const modalRemaining = Math.max(0, parsedModalLimit - parsedModalSent);
   const modalUsagePct =
     parsedModalLimit > 0
-      ? Math.min(100, Math.round((parsedModalSent / parsedModalLimit) * 100))
-      : parsedModalSent > 0
-        ? 100
-        : 0;
+      ? Math.min(100, Math.max(0, Math.round((modalRemaining / parsedModalLimit) * 100)))
+      : 0;
 
   const parsedModalVoiceUsed = clampQuota(Number.parseInt(modalVoiceUsed || '0', 10));
   const parsedModalVoiceLimit = clampQuota(Number.parseInt(modalVoiceLimit || '0', 10));
   const modalVoiceRemaining = Math.max(0, parsedModalVoiceLimit - parsedModalVoiceUsed);
   const modalVoicePct =
     parsedModalVoiceLimit > 0
-      ? Math.min(100, Math.round((parsedModalVoiceUsed / parsedModalVoiceLimit) * 100))
-      : parsedModalVoiceUsed > 0
-        ? 100
-        : 0;
+      ? Math.min(
+          100,
+          Math.max(0, Math.round((modalVoiceRemaining / parsedModalVoiceLimit) * 100))
+        )
+      : 0;
 
   return (
     <div className="min-h-screen bg-background text-foreground relative overflow-x-hidden">
@@ -1080,20 +1079,19 @@ export function AdminClientUI({
                   const remaining = Math.max(0, user.message_limit - user.messages_sent);
                   const pct =
                     user.message_limit > 0
-                      ? Math.min(100, Math.round((user.messages_sent / user.message_limit) * 100))
-                      : user.messages_sent > 0
-                        ? 100
-                        : 0;
+                      ? Math.min(100, Math.max(0, Math.round((remaining / user.message_limit) * 100)))
+                      : 0;
                   const isAtLimit = !isAdminUser && remaining === 0;
                   const isLowQuota = !isAdminUser && remaining > 0 && remaining <= 3;
 
                   const voiceRemaining = Math.max(0, user.voice_v1_limit - user.voice_v1_used);
                   const voicePct =
                     user.voice_v1_limit > 0
-                      ? Math.min(100, Math.round((user.voice_v1_used / user.voice_v1_limit) * 100))
-                      : user.voice_v1_used > 0
-                        ? 100
-                        : 0;
+                      ? Math.min(
+                          100,
+                          Math.max(0, Math.round((voiceRemaining / user.voice_v1_limit) * 100))
+                        )
+                      : 0;
                   const isVoiceAtLimit = !isAdminUser && voiceRemaining === 0;
                   const isVoiceLow = !isAdminUser && voiceRemaining > 0 && voiceRemaining <= 2;
 
