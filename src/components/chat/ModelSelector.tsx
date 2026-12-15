@@ -52,7 +52,6 @@ export function ModelSelector({ selectedModelId, onSelect }: ModelSelectorProps)
         title="Switch server"
         className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-zinc-200 transition-colors cursor-pointer shrink-0"
       >
-        <span className="w-1.5 h-1.5 rounded-[1px] bg-emerald-500 shrink-0" />
         <span className="whitespace-nowrap">{currentModel.name}</span>
         <ChevronUp
           size={13}
@@ -91,14 +90,7 @@ export function ModelSelector({ selectedModelId, onSelect }: ModelSelectorProps)
                       : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200'
                   }`}
                 >
-                  <span className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-[1px] shrink-0 ${
-                        isActive ? 'bg-emerald-500' : 'bg-zinc-600'
-                      }`}
-                    />
-                    <span className="truncate">{model.name}</span>
-                  </span>
+                  <span className="truncate">{model.name}</span>
                   {isActive && (
                     <Check size={13} className="text-emerald-400 shrink-0" />
                   )}
