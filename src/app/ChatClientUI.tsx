@@ -144,6 +144,7 @@ export default function ChatClientUI({
   const [serverVoiceMuted, setServerVoiceMuted] = useState<boolean>(initialVoiceMuted);
   const isMuted = hasServerVoicePreference ? serverVoiceMuted : localMuted;
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const [loadingAudioMessageId, setLoadingAudioMessageId] = useState<string | null>(null);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -175,6 +176,7 @@ export default function ChatClientUI({
 
   const stopSpeech = useCallback(() => {
     speechService.stop();
+    setLoadingAudioMessageId(null);
     setSpeakingMessageId(null);
   }, []);
 
@@ -185,6 +187,14 @@ export default function ChatClientUI({
   useEffect(() => {
     speechService.setPreferredVoiceURI(userPrefs.voiceURI);
   }, [userPrefs.voiceURI]);
+
+  useEffect(() => {
+    speechService.setPreferredVoiceMode(userPrefs.voiceMode);
+  }, [userPrefs.voiceMode]);
+
+  useEffect(() => {
+    speechService.setPreferredAiVoiceName(userPrefs.aiVoiceName);
+  }, [userPrefs.aiVoiceName]);
 
   useEffect(() => {
     return () => {
@@ -339,6 +349,7 @@ export default function ChatClientUI({
     const nextMuted = !isMuted;
     speechService.setMuted(nextMuted);
     if (nextMuted) {
+      setLoadingAudioMessageId(null);
       setSpeakingMessageId(null);
     }
 
@@ -358,23 +369,58 @@ export default function ChatClientUI({
     });
   };
 
+  const speakChatMessage = useCallback(
+    (
+      messageId: string,
+      content: string,
+      personaId: PersonaId,
+      ignoreMute: boolean
+    ) => {
+      setLoadingAudioMessageId(null);
+      setSpeakingMessageId(null);
+      speechService.speak(content, {
+        personaId,
+        mode: userPrefs.voiceMode,
+        aiVoiceName: userPrefs.aiVoiceName,
+        rateMultiplier: userPrefs.voiceRateMultiplier,
+        pitchMultiplier: userPrefs.voicePitchMultiplier,
+        voiceURI: userPrefs.voiceURI,
+        ignoreMute,
+        onLoadingChange: (loading) => {
+          setLoadingAudioMessageId((curr) =>
+            loading ? messageId : curr === messageId ? null : curr
+          );
+        },
+        onStart: () => {
+          setLoadingAudioMessageId((curr) => (curr === messageId ? null : curr));
+          setSpeakingMessageId(messageId);
+        },
+        onEnd: () => {
+          setLoadingAudioMessageId((curr) => (curr === messageId ? null : curr));
+          setSpeakingMessageId((curr) => (curr === messageId ? null : curr));
+        },
+      });
+    },
+    [
+      userPrefs.aiVoiceName,
+      userPrefs.voiceMode,
+      userPrefs.voicePitchMultiplier,
+      userPrefs.voiceRateMultiplier,
+      userPrefs.voiceURI,
+    ]
+  );
+
   const handleToggleSpeakMessage = (message: Message) => {
-    if (speakingMessageId === message.id) {
+    if (speakingMessageId === message.id || loadingAudioMessageId === message.id) {
       stopSpeech();
       return;
     }
 
-    const meta = personaPreviewMeta[selectedPersonaId];
-    setSpeakingMessageId(message.id);
-    speechService.speak(message.content, {
-      pitch: meta.pitch * userPrefs.voicePitchMultiplier,
-      rate: meta.rate * userPrefs.voiceRateMultiplier,
-      voiceURI: userPrefs.voiceURI,
-      ignoreMute: true,
-      onEnd: () => {
-        setSpeakingMessageId((curr) => (curr === message.id ? null : curr));
-      },
-    });
+    const messagePersonaId =
+      message.personaId && message.personaId in personas
+        ? (message.personaId as PersonaId)
+        : selectedPersonaId;
+    speakChatMessage(message.id, message.content, messagePersonaId, true);
   };
 
   const handleSend = async (content: string) => {
@@ -430,18 +476,7 @@ export default function ChatClientUI({
         setMessages((prev) => [...prev, assistantMsg]);
 
         if (!speechService.getMutedState()) {
-          const meta = personaPreviewMeta[targetPersonaId];
-          setSpeakingMessageId(assistantMsg.id);
-          speechService.speak(data.content, {
-            pitch: meta.pitch * userPrefs.voicePitchMultiplier,
-            rate: meta.rate * userPrefs.voiceRateMultiplier,
-            voiceURI: userPrefs.voiceURI,
-            onEnd: () => {
-              setSpeakingMessageId((curr) =>
-                curr === assistantMsg.id ? null : curr
-              );
-            },
-          });
+          speakChatMessage(assistantMsg.id, data.content, targetPersonaId, false);
         }
       }
     } catch (error: unknown) {
@@ -882,6 +917,7 @@ export default function ChatClientUI({
                     message={msg}
                     currentPersona={selectedPersona}
                     isSpeaking={speakingMessageId === msg.id}
+                    isLoadingAudio={loadingAudioMessageId === msg.id}
                     onToggleSpeak={handleToggleSpeakMessage}
                     onSwitchServer={msg.isError ? handleCycleServer : undefined}
                     nextServerName={msg.isError ? nextServer.name : undefined}

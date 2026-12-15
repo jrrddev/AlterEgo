@@ -1,6 +1,11 @@
 import { personas, type PersonaId } from '@/lib/personas';
+import { isValidAiVoiceName, type GeminiVoiceName } from '@/lib/personaVoices';
+
+export type VoiceMode = 'ai' | 'browser';
 
 export interface UserPreferences {
+  voiceMode: VoiceMode;
+  aiVoiceName: GeminiVoiceName | null;
   voiceURI: string | null;
   voiceRateMultiplier: number;
   voicePitchMultiplier: number;
@@ -10,6 +15,8 @@ export interface UserPreferences {
 }
 
 export const DEFAULT_USER_PREFERENCES: UserPreferences = Object.freeze({
+  voiceMode: 'ai',
+  aiVoiceName: null,
   voiceURI: null,
   voiceRateMultiplier: 1.0,
   voicePitchMultiplier: 1.0,
@@ -46,7 +53,16 @@ function sanitizePreferences(rawObj: unknown): UserPreferences {
       ? (parsed.defaultPersonaId as PersonaId)
       : DEFAULT_USER_PREFERENCES.defaultPersonaId;
 
+  const voiceMode: VoiceMode =
+    parsed.voiceMode === 'browser' ? 'browser' : DEFAULT_USER_PREFERENCES.voiceMode;
+
+  const aiVoiceName = isValidAiVoiceName(parsed.aiVoiceName)
+    ? parsed.aiVoiceName
+    : DEFAULT_USER_PREFERENCES.aiVoiceName;
+
   return {
+    voiceMode,
+    aiVoiceName,
     voiceURI: typeof parsed.voiceURI === 'string' && parsed.voiceURI.length > 0 ? parsed.voiceURI : null,
     voiceRateMultiplier: clampMultiplier(parsed.voiceRateMultiplier, 0.7, 1.4, DEFAULT_USER_PREFERENCES.voiceRateMultiplier),
     voicePitchMultiplier: clampMultiplier(parsed.voicePitchMultiplier, 0.7, 1.3, DEFAULT_USER_PREFERENCES.voicePitchMultiplier),
@@ -127,6 +143,8 @@ export function updateUserPreferences(
 
 export function resetVoicePreferences(userId: string): UserPreferences {
   return updateUserPreferences(userId, {
+    voiceMode: DEFAULT_USER_PREFERENCES.voiceMode,
+    aiVoiceName: DEFAULT_USER_PREFERENCES.aiVoiceName,
     voiceURI: DEFAULT_USER_PREFERENCES.voiceURI,
     voiceRateMultiplier: DEFAULT_USER_PREFERENCES.voiceRateMultiplier,
     voicePitchMultiplier: DEFAULT_USER_PREFERENCES.voicePitchMultiplier,

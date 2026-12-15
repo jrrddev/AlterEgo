@@ -31,8 +31,13 @@ import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
 import { personaPreviewMeta } from '@/components/home/personaShowcaseData';
 import { modelList } from '@/lib/models';
 import { personas, personaList, type PersonaId } from '@/lib/personas';
+import {
+  AI_VOICE_OPTIONS,
+  isValidAiVoiceName,
+  personaVoiceProfiles,
+} from '@/lib/personaVoices';
 import { speechService } from '@/lib/speech';
-import type { UserPreferences } from '@/lib/userPreferences';
+import type { UserPreferences, VoiceMode } from '@/lib/userPreferences';
 
 export type SettingsTab = 'account' | 'voice' | 'chat';
 
@@ -156,6 +161,7 @@ export function SettingsModal({
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() =>
     speechService.getAvailableVoices()
   );
+  const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [isPreviewSpeaking, setIsPreviewSpeaking] = useState(false);
   const speechSupported = speechService.isSupported();
 
@@ -181,6 +187,7 @@ export function SettingsModal({
 
   const stopPreview = useCallback(() => {
     speechService.stop();
+    setIsPreviewLoading(false);
     setIsPreviewSpeaking(false);
   }, []);
 
@@ -310,6 +317,7 @@ export function SettingsModal({
   };
 
   const personaMeta = personaPreviewMeta[activePersonaId];
+  const voiceProfile = personaVoiceProfiles[activePersonaId];
   const effectiveRate = Number(
     (personaMeta.rate * preferences.voiceRateMultiplier).toFixed(2)
   );
@@ -318,22 +326,29 @@ export function SettingsModal({
   );
 
   const handleTogglePreview = () => {
-    if (isPreviewSpeaking) {
+    if (isPreviewSpeaking || isPreviewLoading) {
       stopPreview();
       return;
     }
 
-    setIsPreviewSpeaking(true);
-    speechService.speak(
-      `Hello! This is ${activePersona.name} speaking with your current voice settings.`,
-      {
-        pitch: effectivePitch,
-        rate: effectiveRate,
-        voiceURI: preferences.voiceURI,
-        ignoreMute: true,
-        onEnd: () => setIsPreviewSpeaking(false),
-      }
-    );
+    speechService.speak(voiceProfile.previewLine, {
+      personaId: activePersonaId,
+      mode: preferences.voiceMode,
+      aiVoiceName: preferences.aiVoiceName,
+      rateMultiplier: preferences.voiceRateMultiplier,
+      pitchMultiplier: preferences.voicePitchMultiplier,
+      voiceURI: preferences.voiceURI,
+      ignoreMute: true,
+      onLoadingChange: (loading) => setIsPreviewLoading(loading),
+      onStart: () => {
+        setIsPreviewLoading(false);
+        setIsPreviewSpeaking(true);
+      },
+      onEnd: () => {
+        setIsPreviewLoading(false);
+        setIsPreviewSpeaking(false);
+      },
+    });
   };
 
   const handleConfirmClearCurrent = async () => {
@@ -816,32 +831,151 @@ export function SettingsModal({
                   </div>
                 ) : (
                   <div className="rounded-xl bg-white/[0.02] border border-white/[0.08] p-4 space-y-4">
-                    {/* Preferred Voice */}
-                    <div>
-                      <label
-                        htmlFor="settings-voice-select"
-                        className="text-xs font-medium text-zinc-200 block mb-1.5"
-                      >
-                        Preferred voice
-                      </label>
-                      <select
-                        id="settings-voice-select"
-                        value={preferences.voiceURI ?? ''}
-                        onChange={(e) =>
-                          onUpdatePreferences({
-                            voiceURI: e.target.value ? e.target.value : null,
-                          })
-                        }
-                        className="w-full bg-[#111116] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-white/30 cursor-pointer"
-                      >
-                        <option value="">Auto (Recommended)</option>
-                        {sortedVoices.map((voice) => (
-                          <option key={voice.voiceURI} value={voice.voiceURI}>
-                            {voice.name} ({voice.lang})
-                          </option>
-                        ))}
-                      </select>
+                    {/* Voice Quality Mode */}
+                    <div className="space-y-2">
+                      <span className="text-xs font-medium text-zinc-200 block">
+                        Voice engine
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(
+                          [
+                            {
+                              id: 'ai' as VoiceMode,
+                              title: 'Realistic AI Voice',
+                              desc: 'Natural persona-acted tone',
+                            },
+                            {
+                              id: 'browser' as VoiceMode,
+                              title: 'Device Voice',
+                              desc: 'Instant browser speech',
+                            },
+                          ] as const
+                        ).map((option) => {
+                          const selected = preferences.voiceMode === option.id;
+                          return (
+                            <button
+                              key={option.id}
+                              type="button"
+                              onClick={() => {
+                                stopPreview();
+                                onUpdatePreferences({ voiceMode: option.id });
+                              }}
+                              className={`text-left px-3 py-2.5 rounded-xl border transition-all cursor-pointer ${
+                                selected
+                                  ? 'text-white'
+                                  : 'bg-white/[0.02] border-white/[0.08] text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200'
+                              }`}
+                              style={
+                                selected
+                                  ? {
+                                      backgroundColor: `rgba(${r}, ${g}, ${b}, 0.14)`,
+                                      borderColor: `rgba(${r}, ${g}, ${b}, 0.45)`,
+                                    }
+                                  : undefined
+                              }
+                            >
+                              <div className="text-xs font-semibold">{option.title}</div>
+                              <div className="text-[11px] text-zinc-400 mt-0.5">
+                                {option.desc}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
+
+                    {/* Active Persona Tone Card */}
+                    <div
+                      className="rounded-xl px-3.5 py-2.5 border flex items-start gap-2.5"
+                      style={{
+                        backgroundColor: `rgba(${r}, ${g}, ${b}, 0.08)`,
+                        borderColor: `rgba(${r}, ${g}, ${b}, 0.25)`,
+                      }}
+                    >
+                      <PersonaSigil personaId={activePersonaId} size={18} className="mt-0.5 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-semibold text-white">
+                            {activePersona.name}
+                          </span>
+                          <span
+                            className="px-2 py-0.5 rounded-full text-[10px] font-medium border"
+                            style={{
+                              backgroundColor: `rgba(${r}, ${g}, ${b}, 0.16)`,
+                              borderColor: `rgba(${r}, ${g}, ${b}, 0.35)`,
+                              color: `rgb(${r}, ${g}, ${b})`,
+                            }}
+                          >
+                            {voiceProfile.toneLabel}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
+                          {voiceProfile.toneDescription}
+                        </p>
+                      </div>
+                    </div>
+
+                    {preferences.voiceMode === 'ai' ? (
+                      <div>
+                        <label
+                          htmlFor="settings-ai-voice-select"
+                          className="text-xs font-medium text-zinc-200 block mb-1.5"
+                        >
+                          Voice character
+                        </label>
+                        <select
+                          id="settings-ai-voice-select"
+                          value={preferences.aiVoiceName ?? ''}
+                          onChange={(e) => {
+                            stopPreview();
+                            const val = e.target.value;
+                            onUpdatePreferences({
+                              aiVoiceName: isValidAiVoiceName(val) ? val : null,
+                            });
+                          }}
+                          className="w-full bg-[#111116] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-white/30 cursor-pointer"
+                        >
+                          <option value="">
+                            Persona Signature — {voiceProfile.aiVoiceName} (Recommended)
+                          </option>
+                          {AI_VOICE_OPTIONS.map((voice) => (
+                            <option key={voice.id} value={voice.id}>
+                              {voice.label} — {voice.character}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="text-[11px] text-zinc-500 mt-1.5">
+                          Persona Signature automatically switches voice, accent, and vocal tone for each personality.
+                        </p>
+                      </div>
+                    ) : (
+                      <div>
+                        <label
+                          htmlFor="settings-voice-select"
+                          className="text-xs font-medium text-zinc-200 block mb-1.5"
+                        >
+                          Preferred device voice
+                        </label>
+                        <select
+                          id="settings-voice-select"
+                          value={preferences.voiceURI ?? ''}
+                          onChange={(e) => {
+                            stopPreview();
+                            onUpdatePreferences({
+                              voiceURI: e.target.value ? e.target.value : null,
+                            });
+                          }}
+                          className="w-full bg-[#111116] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-white/30 cursor-pointer"
+                        >
+                          <option value="">Auto — Match Persona (Recommended)</option>
+                          {sortedVoices.map((voice) => (
+                            <option key={voice.voiceURI} value={voice.voiceURI}>
+                              {voice.name} ({voice.lang})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
 
                     {/* Speech Speed */}
                     <div className="space-y-1.5">
@@ -851,9 +985,11 @@ export function SettingsModal({
                         </label>
                         <span className="font-mono text-[11px] text-zinc-300">
                           {preferences.voiceRateMultiplier.toFixed(2)}x
-                          <span className="text-zinc-500 ml-1.5">
-                            ({effectiveRate}x for {activePersona.name})
-                          </span>
+                          {preferences.voiceMode === 'browser' && (
+                            <span className="text-zinc-500 ml-1.5">
+                              ({effectiveRate}x for {activePersona.name})
+                            </span>
+                          )}
                         </span>
                       </div>
                       <input
@@ -873,35 +1009,37 @@ export function SettingsModal({
                       />
                     </div>
 
-                    {/* Voice Pitch */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <label htmlFor="settings-voice-pitch" className="font-medium text-zinc-200">
-                          Voice pitch
-                        </label>
-                        <span className="font-mono text-[11px] text-zinc-300">
-                          {preferences.voicePitchMultiplier.toFixed(2)}x
-                          <span className="text-zinc-500 ml-1.5">
-                            ({effectivePitch}x for {activePersona.name})
+                    {/* Voice Pitch (Browser mode) */}
+                    {preferences.voiceMode === 'browser' && (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <label htmlFor="settings-voice-pitch" className="font-medium text-zinc-200">
+                            Voice pitch
+                          </label>
+                          <span className="font-mono text-[11px] text-zinc-300">
+                            {preferences.voicePitchMultiplier.toFixed(2)}x
+                            <span className="text-zinc-500 ml-1.5">
+                              ({effectivePitch}x for {activePersona.name})
+                            </span>
                           </span>
-                        </span>
+                        </div>
+                        <input
+                          id="settings-voice-pitch"
+                          type="range"
+                          min={0.7}
+                          max={1.3}
+                          step={0.05}
+                          value={preferences.voicePitchMultiplier}
+                          onChange={(e) =>
+                            onUpdatePreferences({
+                              voicePitchMultiplier: Number.parseFloat(e.target.value),
+                            })
+                          }
+                          className="w-full accent-white cursor-pointer"
+                          style={{ accentColor: `rgb(${r}, ${g}, ${b})` }}
+                        />
                       </div>
-                      <input
-                        id="settings-voice-pitch"
-                        type="range"
-                        min={0.7}
-                        max={1.3}
-                        step={0.05}
-                        value={preferences.voicePitchMultiplier}
-                        onChange={(e) =>
-                          onUpdatePreferences({
-                            voicePitchMultiplier: Number.parseFloat(e.target.value),
-                          })
-                        }
-                        className="w-full accent-white cursor-pointer"
-                        style={{ accentColor: `rgb(${r}, ${g}, ${b})` }}
-                      />
-                    </div>
+                    )}
 
                     {/* Preview & Reset */}
                     <div className="pt-2 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
@@ -911,7 +1049,12 @@ export function SettingsModal({
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white transition-all hover:brightness-110 cursor-pointer"
                         style={{ backgroundColor: activePersona.secondaryColor }}
                       >
-                        {isPreviewSpeaking ? (
+                        {isPreviewLoading ? (
+                          <>
+                            <Loader2 size={12} className="animate-spin" />
+                            <span>Generating...</span>
+                          </>
+                        ) : isPreviewSpeaking ? (
                           <>
                             <Square size={12} />
                             <span>Stop Preview</span>

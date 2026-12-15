@@ -1,4 +1,5 @@
 import { PersonaId } from '@/lib/personas';
+import { personaVoiceProfiles } from '@/lib/personaVoices';
 
 export interface PromptScenario {
   id: string;
@@ -17,45 +18,45 @@ export interface PersonaPreviewMeta {
 export const personaPreviewMeta: Record<PersonaId, PersonaPreviewMeta> = {
   sarcastic_mentor: {
     tagline: 'Witty roasts with brutally honest advice.',
-    voiceProfile: '1.0x Balanced',
-    pitch: 1.0,
-    rate: 1.0,
+    voiceProfile: personaVoiceProfiles.sarcastic_mentor.toneLabel,
+    pitch: personaVoiceProfiles.sarcastic_mentor.fallbackPitch,
+    rate: personaVoiceProfiles.sarcastic_mentor.fallbackRate,
   },
   hype_coach: {
     tagline: 'Nonstop high energy to hype up every win.',
-    voiceProfile: '1.2x Energized',
-    pitch: 1.2,
-    rate: 1.2,
+    voiceProfile: personaVoiceProfiles.hype_coach.toneLabel,
+    pitch: personaVoiceProfiles.hype_coach.fallbackPitch,
+    rate: personaVoiceProfiles.hype_coach.fallbackRate,
   },
   zen_master: {
     tagline: 'Calm, peaceful advice focused on balance.',
-    voiceProfile: '0.8x Meditative',
-    pitch: 0.8,
-    rate: 0.8,
+    voiceProfile: personaVoiceProfiles.zen_master.toneLabel,
+    pitch: personaVoiceProfiles.zen_master.fallbackPitch,
+    rate: personaVoiceProfiles.zen_master.fallbackRate,
   },
   noir_detective: {
     tagline: 'Classic 1940s detective talk for everyday problems.',
-    voiceProfile: '1.0x Gravel',
-    pitch: 1.0,
-    rate: 1.0,
+    voiceProfile: personaVoiceProfiles.noir_detective.toneLabel,
+    pitch: personaVoiceProfiles.noir_detective.fallbackPitch,
+    rate: personaVoiceProfiles.noir_detective.fallbackRate,
   },
   paranoid_conspiracist: {
     tagline: 'Ties every little clue to a secret plot.',
-    voiceProfile: '1.0x Urgent',
-    pitch: 1.0,
-    rate: 1.0,
+    voiceProfile: personaVoiceProfiles.paranoid_conspiracist.toneLabel,
+    pitch: personaVoiceProfiles.paranoid_conspiracist.fallbackPitch,
+    rate: personaVoiceProfiles.paranoid_conspiracist.fallbackRate,
   },
   sassy_teen: {
     tagline: 'Unimpressed, chronically online, painfully honest.',
-    voiceProfile: '1.0x Deadpan',
-    pitch: 1.0,
-    rate: 1.0,
+    voiceProfile: personaVoiceProfiles.sassy_teen.toneLabel,
+    pitch: personaVoiceProfiles.sassy_teen.fallbackPitch,
+    rate: personaVoiceProfiles.sassy_teen.fallbackRate,
   },
   victorian_aristocrat: {
     tagline: 'Polite old-fashioned manners shocked by modern life.',
-    voiceProfile: '1.0x Refined',
-    pitch: 1.0,
-    rate: 1.0,
+    voiceProfile: personaVoiceProfiles.victorian_aristocrat.toneLabel,
+    pitch: personaVoiceProfiles.victorian_aristocrat.fallbackPitch,
+    rate: personaVoiceProfiles.victorian_aristocrat.fallbackRate,
   },
 };
 

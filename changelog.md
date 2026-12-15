@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.29-beta 12-15-2026
+### Updates
+Realistic Persona-Matched Voices
+- Upgraded spoken replies with realistic voices that automatically change tone, accent, and delivery for each personality
+- Tuned distinct voice styles across all seven personas, from a gravelly detective and posh Victorian lord to an energetic coach and calm Zen master
+- Added an option in Voice Settings to switch between Realistic AI Voice and your device's built-in voice, plus a persona-styled voice preview
+
 ## v1.3.28-beta 12-15-2026
 ### Updates
 Cleaner, More Natural AI Replies

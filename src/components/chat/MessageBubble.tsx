@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Square, Volume2 } from 'lucide-react';
+import { Check, Copy, Loader2, Square, Volume2 } from 'lucide-react';
 import { Persona } from '@/lib/personas';
 import { PersonaAvatar } from '@/components/PersonaAvatar';
 import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
@@ -19,6 +19,7 @@ interface MessageBubbleProps {
   message: Message;
   currentPersona: Persona;
   isSpeaking?: boolean;
+  isLoadingAudio?: boolean;
   onToggleSpeak?: (message: Message) => void;
   onSwitchServer?: () => void;
   nextServerName?: string;
@@ -28,6 +29,7 @@ export function MessageBubble({
   message,
   currentPersona,
   isSpeaking = false,
+  isLoadingAudio = false,
   onToggleSpeak,
   onSwitchServer,
   nextServerName,
@@ -140,7 +142,7 @@ export function MessageBubble({
 
               <div
                 className={`flex items-center gap-1 px-0.5 transition-opacity ${
-                  copied || isSpeaking
+                  copied || isSpeaking || isLoadingAudio
                     ? 'opacity-100'
                     : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100'
                 }`}
@@ -168,13 +170,27 @@ export function MessageBubble({
                     type="button"
                     onClick={() => onToggleSpeak(message)}
                     className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
-                      isSpeaking
+                      isSpeaking || isLoadingAudio
                         ? 'text-white bg-white/[0.08]'
                         : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05]'
                     }`}
                   >
-                    {isSpeaking ? <Square size={10} /> : <Volume2 size={12} />}
-                    <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
+                    {isLoadingAudio ? (
+                      <>
+                        <Loader2 size={12} className="animate-spin" />
+                        <span>Loading...</span>
+                      </>
+                    ) : isSpeaking ? (
+                      <>
+                        <Square size={10} />
+                        <span>Stop</span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 size={12} />
+                        <span>Listen</span>
+                      </>
+                    )}
                   </button>
                 )}
               </div>

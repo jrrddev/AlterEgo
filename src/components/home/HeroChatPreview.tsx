@@ -8,6 +8,7 @@ import {
   PersonaId,
 } from '@/lib/personas';
 import { personaPreviewMeta, promptScenarios } from './personaShowcaseData';
+import { speechService } from '@/lib/speech';
 import { PersonaAvatar, PersonaSigil } from '@/components/PersonaAvatar';
 import { PersonaThinkingIndicator } from '@/components/PersonaThinkingIndicator';
 import { PERSONA_MATRIX_CONFIG } from '@/components/PersonaDotMatrix';
@@ -18,6 +19,7 @@ import {
 import {
   ArrowUpRight,
   ChevronDown,
+  Loader2,
   RotateCcw,
   Send,
   Square,
@@ -43,8 +45,10 @@ export function HeroChatPreview({
   const currentKey = `${activePersonaId}-${scenarioIndex}-${replayCount}`;
   const [revealedKey, setRevealedKey] = useState(currentKey);
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const isThinking = revealedKey !== currentKey;
   const isSpeaking = speakingKey === currentKey;
+  const isLoadingAudio = loadingKey === currentKey;
 
   const spotlight = usePixelSpotlight<HTMLDivElement>();
 
@@ -65,44 +69,42 @@ export function HeroChatPreview({
 
   useEffect(() => {
     return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      speechService.stop();
     };
   }, [currentKey]);
 
   const activePersona = personas[activePersonaId];
   const activeIndex = personaList.findIndex((p) => p.id === activePersonaId);
   const matrixConfig = PERSONA_MATRIX_CONFIG[activePersonaId];
-  const meta = personaPreviewMeta[activePersonaId];
   const [r, g, b] = matrixConfig.rgb;
   const scenario = promptScenarios[scenarioIndex];
   const replyText = scenario.replies[activePersonaId];
 
   const handleToggleSpeak = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const synth = window.speechSynthesis;
-
-    if (isSpeaking) {
-      synth.cancel();
+    if (isSpeaking || isLoadingAudio) {
+      speechService.stop();
+      setLoadingKey(null);
       setSpeakingKey(null);
       return;
     }
 
-    synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(replyText);
-    utterance.pitch = meta.pitch;
-    utterance.rate = meta.rate;
-    const voices = synth.getVoices();
-    const preferredVoice =
-      voices.find((v) => v.lang === 'en-US' && v.name.includes('Google')) ||
-      voices.find((v) => v.lang.startsWith('en')) ||
-      voices[0];
-    if (preferredVoice) utterance.voice = preferredVoice;
-    utterance.onend = () => setSpeakingKey(null);
-    utterance.onerror = () => setSpeakingKey(null);
-    setSpeakingKey(currentKey);
-    synth.speak(utterance);
+    const requestKey = currentKey;
+    speechService.speak(replyText, {
+      personaId: activePersonaId,
+      mode: 'ai',
+      ignoreMute: true,
+      onLoadingChange: (loading) => {
+        setLoadingKey((curr) => (loading ? requestKey : curr === requestKey ? null : curr));
+      },
+      onStart: () => {
+        setLoadingKey((curr) => (curr === requestKey ? null : curr));
+        setSpeakingKey(requestKey);
+      },
+      onEnd: () => {
+        setLoadingKey((curr) => (curr === requestKey ? null : curr));
+        setSpeakingKey((curr) => (curr === requestKey ? null : curr));
+      },
+    });
   };
 
   return (
@@ -236,11 +238,31 @@ export function HeroChatPreview({
                 onClick={handleToggleSpeak}
                 disabled={isThinking}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-2.5 min-h-[38px] sm:min-h-[34px] rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-zinc-300 hover:text-white disabled:opacity-45 transition-colors cursor-pointer"
-                title={isSpeaking ? 'Stop voice preview' : 'Listen to reply'}
-                aria-label={isSpeaking ? 'Stop voice preview' : 'Listen to reply'}
+                title={
+                  isLoadingAudio
+                    ? 'Cancel voice loading'
+                    : isSpeaking
+                      ? 'Stop voice preview'
+                      : 'Listen to reply'
+                }
+                aria-label={
+                  isLoadingAudio
+                    ? 'Cancel voice loading'
+                    : isSpeaking
+                      ? 'Stop voice preview'
+                      : 'Listen to reply'
+                }
               >
-                {isSpeaking ? <Square size={11} /> : <Volume2 size={13} />}
-                <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
+                {isLoadingAudio ? (
+                  <Loader2 size={13} className="animate-spin" />
+                ) : isSpeaking ? (
+                  <Square size={11} />
+                ) : (
+                  <Volume2 size={13} />
+                )}
+                <span>
+                  {isLoadingAudio ? 'Loading...' : isSpeaking ? 'Stop' : 'Listen'}
+                </span>
               </button>
             </div>
           </div>
